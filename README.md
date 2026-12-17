@@ -11,5 +11,5 @@ Adresse: https://karlo2026.github.io/oche/
 
 ## Weiteres
 
-- Der vollständige Auftrag steht in `docs/auftrag.md`.
+- Die Aufträge stehen in `docs/auftrag.md` (Stufe 1) und `docs/auftrag-2.md` (Stufe 2: Design „Spielbericht“, Statistik-Verlauf, Level-Pfad, X01, Cricket, Bob's 27, Missionen).
 - Versionsregel: Bei jeder Änderung Versionsnummer in `package.json`, `CACHE_NAME` in `sw.js` und den Text „Version …“ in den Einstellungen gemeinsam erhöhen; neue Dateien in `APP_SHELL` aufnehmen.

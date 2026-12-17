@@ -1,0 +1,34 @@
+import { el } from './dom.js';
+
+/**
+ * Öffnet ein Dialog-Blatt von unten.
+ * @param {{title: string, text?: string, buttons: Array<{label: string, value: *, style?: 'primary'|'secondary'|'danger', disabled?: boolean}>, content?: Node}} options Titel, Text, Knöpfe und optionaler Inhalt.
+ * @returns {Promise<*>} Wert des gedrückten Knopfs.
+ */
+export function openSheet({ title, text, buttons, content }) {
+  return new Promise((resolve) => {
+    const close = (value) => {
+      backdrop.remove();
+      resolve(value);
+    };
+    const row = el('div', { class: 'sheet-buttons' });
+    for (const button of buttons) {
+      row.append(el('button', {
+        type: 'button',
+        class: `btn ${button.style ?? 'secondary'}`,
+        disabled: button.disabled === true,
+        text: button.label,
+        on: { click: () => close(button.value) }
+      }));
+    }
+    const backdrop = el('div', { class: 'sheet-backdrop' },
+      el('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+        el('h2', { text: title }),
+        text ? el('p', { class: 'muted', text }) : null,
+        content ?? null,
+        row
+      )
+    );
+    document.body.append(backdrop);
+  });
+}

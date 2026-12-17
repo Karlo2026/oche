@@ -1,4 +1,4 @@
-import { el } from '../dom.js';
+import { ICONS, el, icon } from '../dom.js';
 
 /**
  * Schreibweise eines Darts, z. B. „T20“, „D16“, „20“, „25“, „50“, „0“.
@@ -15,10 +15,10 @@ function dartText(dart) {
 
 /**
  * Pad für die Pfeil-Eingabe.
- * @param {{context: string, rest: number|null, darts: object[], onDart: (dart: {segment: number, multiplier: number}) => void, onUndo: () => void, undoDisabled: boolean}} options Kontext, Rest, Darts der laufenden Aufnahme und Rückrufe.
+ * @param {{rest: number|null, darts: object[], onDart: (dart: {segment: number, multiplier: number}) => void, onUndo: () => void, undoDisabled: boolean}} options Rest (null, wenn kein Rest angezeigt wird), Darts der laufenden Aufnahme und Rückrufe.
  * @returns {HTMLElement} Das Pad.
  */
-export function dartsPad({ context, rest, darts, onDart, onUndo, undoDisabled }) {
+export function dartsPad({ rest, darts, onDart, onUndo, undoDisabled }) {
   let mode = null;
   const root = el('div', { class: 'pad' });
   const sum = darts.reduce((total, dart) => total + dart.points, 0);
@@ -35,7 +35,7 @@ export function dartsPad({ context, rest, darts, onDart, onUndo, undoDisabled })
   /** Zeichnet das Pad neu. */
   function draw() {
     const multiplier = mode === 'D' ? 2 : mode === 'T' ? 3 : 1;
-    const slots = [0, 1, 2].map((i) => el('div', { class: 'dart-slot', text: darts[i] ? dartText(darts[i]) : '–' }));
+    const slots = [0, 1, 2].map((i) => el('div', { class: `dart-slot${darts[i] ? ' on' : ''}`, text: darts[i] ? dartText(darts[i]) : '–' }));
     const numbers = Array.from({ length: 20 }, (_, i) => i + 1).map((n) => el('button', {
       type: 'button', class: 'key cell',
       on: { click: () => onDart({ segment: n, multiplier }) }
@@ -45,8 +45,9 @@ export function dartsPad({ context, rest, darts, onDart, onUndo, undoDisabled })
       text: label, on: { click: () => toggle(value) }
     });
     root.replaceChildren(...[
-      el('div', { class: 'dart-row' }, ...slots, el('div', { class: 'dart-sum', text: String(sum) })),
-      context === 'checkout' ? el('div', { class: 'muted dart-rest', text: `Rest ${rest - sum}` }) : null,
+      el('div', { class: 'dart-row' }, ...slots,
+        el('div', { class: 'dart-sum' }, el('small', { text: 'Summe' }), String(sum),
+          rest === null ? null : el('div', { class: 'dart-rest', text: `Rest ${rest - sum}` }))),
       el('div', { class: 'keys' },
         el('div', { class: 'keys-grid cols-2' }, toggleKey('D', 'Double'), toggleKey('T', 'Triple')),
         el('div', { class: 'keys-grid cols-5' }, ...numbers),
@@ -55,8 +56,8 @@ export function dartsPad({ context, rest, darts, onDart, onUndo, undoDisabled })
             type: 'button', class: 'key cell', disabled: mode === 'T',
             on: { click: () => onDart({ segment: 25, multiplier: mode === 'D' ? 2 : 1 }) }
           }, el('span', { text: '25' }), mode === 'D' ? el('small', { text: '50' }) : null),
-          el('button', { type: 'button', class: 'key cell small-text', text: 'Daneben', on: { click: () => onDart({ segment: 0, multiplier: 0 }) } }),
-          el('button', { type: 'button', class: 'key cell small-text', text: 'Rückgängig', disabled: undoDisabled, on: { click: onUndo } })))
+          el('button', { type: 'button', class: 'key cell black', text: 'Daneben', on: { click: () => onDart({ segment: 0, multiplier: 0 }) } }),
+          el('button', { type: 'button', class: 'key cell outline', disabled: undoDisabled, on: { click: onUndo } }, icon(ICONS.back), 'Rückgängig')))
     ].filter(Boolean));
   }
 

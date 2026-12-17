@@ -1,4 +1,4 @@
-import { el } from '../dom.js';
+import { ICONS, el, icon } from '../dom.js';
 
 /**
  * Pad für die Cricket-Eingabe.
@@ -19,15 +19,15 @@ export function cricketPad({ onDart, onUndo, undoDisabled }) {
       el('div', { class: 'keys-grid cols-3' }, toggle(1, 'Single'), toggle(2, 'Double'), toggle(3, 'Triple')),
       el('div', { class: 'keys-grid cols-3' },
         ...[20, 19, 18, 17, 16, 15].map((n) => el('button', {
-          type: 'button', class: 'key', text: String(n), on: { click: () => onDart({ segment: n, multiplier }) }
+          type: 'button', class: 'key cell', text: String(n), on: { click: () => onDart({ segment: n, multiplier }) }
         }))),
       el('div', { class: 'keys-grid cols-3' },
         el('button', {
-          type: 'button', class: 'key small-text', text: 'Bull', disabled: multiplier === 3,
+          type: 'button', class: 'key cell small-text', text: 'Bull', disabled: multiplier === 3,
           on: { click: () => onDart({ segment: 25, multiplier: multiplier === 2 ? 2 : 1 }) }
         }),
-        el('button', { type: 'button', class: 'key small-text', text: 'Daneben', on: { click: () => onDart({ segment: 0, multiplier: 0 }) } }),
-        el('button', { type: 'button', class: 'key small-text', text: 'Rückgängig', disabled: undoDisabled, on: { click: onUndo } }))));
+        el('button', { type: 'button', class: 'key cell black', text: 'Daneben', on: { click: () => onDart({ segment: 0, multiplier: 0 }) } }),
+        el('button', { type: 'button', class: 'key cell outline', disabled: undoDisabled, on: { click: onUndo } }, icon(ICONS.back), 'Rückgängig'))));
   }
 
   draw();

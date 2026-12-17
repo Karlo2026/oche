@@ -87,44 +87,63 @@ export function segment(options, value, onChange, disabled = false) {
   return root;
 }
 
-/**
- * Erzeugt einen Pfeil nach rechts (22 × 22, Linie 2 px, eckige Enden).
- * @returns {HTMLElement} Element mit dem Pfeil.
- */
-export function arrow() {
-  const wrapper = document.createElement('span');
-  wrapper.className = 'icon';
-  wrapper.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="butt" stroke-linejoin="miter" aria-hidden="true"><path d="M3 11h16"/><path d="M12 4l7 7-7 7"/></svg>';
-  return wrapper;
-}
+/** Linien-Icons (Formen für `icon`). */
+export const ICONS = {
+  back: '<path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  cross: '<path d="M6 6l12 12"/><path d="M18 6L6 18"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3"/><path d="M12 19v3"/><path d="M2 12h3"/><path d="M19 12h3"/><path d="M4.9 4.9L7 7"/><path d="M17 17l2.1 2.1"/><path d="M4.9 19.1L7 17"/><path d="M17 7l2.1-2.1"/>',
+  backspace: '<path d="M9 5h11v14H9l-6-7z"/><path d="M13 9l4 6"/><path d="M17 9l-4 6"/>'
+};
 
 /**
- * Erzeugt den Hauptknopf (Text links, Pfeil rechts).
+ * Erzeugt einen Hauptknopf (Kapsel, Fläche `--accent`).
  * @param {string} label Beschriftung.
  * @param {() => void} onClick Rückruf.
+ * @param {boolean} [small] Kleine Ausführung (40 px hoch, nicht volle Breite).
  * @returns {HTMLElement} Der Knopf.
  */
-export function mainButton(label, onClick) {
-  return el('button', { type: 'button', class: 'main-btn', on: { click: onClick } }, el('span', { text: label }), arrow());
+export function mainButton(label, onClick, small = false) {
+  return el('button', { type: 'button', class: `btn-main${small ? ' small' : ''}`, text: label, on: { click: onClick } });
 }
 
 /**
- * Erzeugt einen Nebenknopf (unterstrichener Text).
+ * Erzeugt einen Zweitknopf (Kapsel, Rahmen 2 px `--text`).
  * @param {string} label Beschriftung.
  * @param {() => void} onClick Rückruf.
- * @param {boolean} [disabled] Ob der Knopf gesperrt ist.
+ * @param {{small?: boolean, disabled?: boolean, iconShapes?: string}} [options] Kleine Ausführung, gesperrt, Icon vor dem Text.
  * @returns {HTMLElement} Der Knopf.
  */
-export function linkButton(label, onClick, disabled = false) {
-  return el('button', { type: 'button', class: 'link-btn', disabled, text: label, on: { click: onClick } });
+export function secondButton(label, onClick, { small = false, disabled = false, iconShapes = null } = {}) {
+  return el('button', { type: 'button', class: `btn-second${small ? ' small' : ''}`, disabled, on: { click: onClick } },
+    iconShapes ? icon(iconShapes) : null, label);
 }
 
 /**
- * Erzeugt die Kopfzeile einer Seite (Titel links, Zusatz rechts, Linie darunter).
+ * Erzeugt das Zeichen „erledigt“ (Kreis 20 px mit Haken).
+ * @returns {HTMLElement} Das Zeichen.
+ */
+export function doneMark() {
+  const mark = el('span', { class: 'mark-done', role: 'img', 'aria-label': 'erledigt' });
+  mark.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12.5l4 4L18 8"/></svg>';
+  return mark;
+}
+
+/**
+ * Erzeugt das Zeichen „offen“ (Kreis 20 px mit Rand).
+ * @returns {HTMLElement} Das Zeichen.
+ */
+export function openMark() {
+  return el('span', { class: 'mark-open', role: 'img', 'aria-label': 'offen' });
+}
+
+/**
+ * Erzeugt den Titel einer Seite (28 px 900), optional mit Zusatz rechts.
  * @param {string} title Titel.
  * @param {...(Node|string|null)} extra Zusatz rechts.
- * @returns {HTMLElement} Die Kopfzeile.
+ * @returns {HTMLElement} Die Titelzeile.
  */
-export function pageHead(title, ...extra) {
-  return el('div', { class: 'page-head' }, el('h1', { text: title }), extra.length ? el('div', { class: 'extra' }, ...extra) : null);
+export function pageTitle(title, ...extra) {
+  return el('div', { class: 'page-title' }, el('h1', { text: title }), extra.length ? el('div', { class: 'extra' }, ...extra) : null);
 }

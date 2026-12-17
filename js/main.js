@@ -1,4 +1,4 @@
-import { el, clear } from './ui/dom.js';
+import { el, clear, icon } from './ui/dom.js';
 import { pathScreen } from './ui/screens/path.js';
 import { missionsScreen } from './ui/screens/missions.js';
 import { homeScreen } from './ui/screens/home.js';
@@ -8,16 +8,16 @@ import { sessionScreen, createSession } from './ui/screens/session.js';
 import { resultScreen } from './ui/screens/result.js';
 import { openSettings } from './ui/screens/settings.js';
 import { getAllSessions, getAllVisits, getVisitsBySession, openDb, putSession } from './data/db.js';
-import { applyTheme, loadSettings, saveSettings } from './data/settings.js';
+import { applyAppearance, loadSettings, saveSettings } from './data/settings.js';
 import { dayKey } from './logic/dates.js';
 import { levelInfo } from './logic/levels.js';
 
 const TABS = [
-  { route: 'home', label: 'Home' },
-  { route: 'pfad', label: 'Pfad' },
-  { route: 'missionen', label: 'Missionen' },
-  { route: 'statistik', label: 'Statistik' },
-  { route: 'spiele', label: 'Spiele' }
+  { route: 'home', label: 'Home', shapes: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>' },
+  { route: 'pfad', label: 'Pfad', shapes: '<circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="12" r="2"/><path d="M6 7v10"/><path d="M6 12h10"/>' },
+  { route: 'missionen', label: 'Missionen', shapes: '<path d="M8 4h8v6a4 4 0 0 1-8 0z"/><path d="M8 6H4v2a3 3 0 0 0 4 3"/><path d="M16 6h4v2a3 3 0 0 1-4 3"/><path d="M12 14v4"/><path d="M8 20h8"/>' },
+  { route: 'statistik', label: 'Statistik', shapes: '<path d="M5 20v-8"/><path d="M12 20V5"/><path d="M19 20v-5"/>' },
+  { route: 'spiele', label: 'Spiele', shapes: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>' }
 ];
 
 const appRoot = document.getElementById('app');
@@ -115,7 +115,7 @@ function renderTabs(active) {
       href: `#/${tab.route}`,
       class: tab.route === active ? 'active' : '',
       'aria-current': tab.route === active ? 'page' : false
-    }, tab.label));
+    }, el('span', { class: 'pill' }, icon(tab.shapes)), tab.label));
   }
   tabbar.append(list);
 }
@@ -158,7 +158,8 @@ async function closeInterruptedSessions() {
  * @returns {Promise<void>}
  */
 async function start() {
-  applyTheme(settings.theme);
+  applyAppearance(settings);
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyAppearance(settings));
   try {
     await openDb();
   } catch {

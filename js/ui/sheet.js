@@ -15,7 +15,7 @@ export function openSheet({ title, text, buttons, content }) {
     for (const button of buttons) {
       row.append(el('button', {
         type: 'button',
-        class: `btn ${button.style ?? 'secondary'}`,
+        class: button.style === 'primary' ? 'btn-main' : button.style === 'danger' ? 'btn-main btn-danger' : 'btn-second',
         disabled: button.disabled === true,
         text: button.label,
         on: { click: () => close(button.value) }

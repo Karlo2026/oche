@@ -1,15 +1,12 @@
-import { el, icon } from '../dom.js';
-import { isValidVisitSum } from '../../logic/darts.js';
-
-const TOP_ROW = [26, 41, 45, 81, 85];
-const BACKSPACE = '<path d="M9 5h11v14H9l-6-7z"/><path d="M13 9l4 6"/><path d="M17 9l-4 6"/>';
+import { ICONS, el, icon, secondButton } from '../dom.js';
+import { QUICK_SUMS, isValidVisitSum } from '../../logic/darts.js';
 
 /**
  * Pad für die Summen-Eingabe.
- * @param {{onSubmit: (total: number) => void, onInput: (text: string) => void}} options Rückruf für die fertige Summe und für jede Änderung der Eingabe (die Anzeige steht im Session-Bildschirm).
+ * @param {{onSubmit: (total: number) => void, onInput: (text: string) => void, onUndo: () => void, undoDisabled: boolean}} options Rückruf für die fertige Summe, für jede Änderung der Eingabe (die Anzeige steht im Session-Bildschirm) und für „Rückgängig“.
  * @returns {HTMLElement} Das Pad.
  */
-export function sumPad({ onSubmit, onInput }) {
+export function sumPad({ onSubmit, onInput, onUndo, undoDisabled }) {
   let input = '';
   let invalid = false;
 
@@ -44,26 +41,24 @@ export function sumPad({ onSubmit, onInput }) {
     draw();
   }
 
-  const quick = (value, className) => el('button', {
-    type: 'button', class: className, text: String(value), on: { click: () => setInput(String(value)) }
-  });
   const digit = (d) => el('button', {
-    type: 'button', class: 'key', text: d,
+    type: 'button', class: 'key digit', text: d,
     on: { click: () => { if (input.length < 3) setInput(input === '0' ? d : input + d); } }
   });
   const backspace = el('button', {
-    type: 'button', class: 'key alt', 'aria-label': 'Ziffer löschen', on: { click: () => setInput(input.slice(0, -1)) }
-  }, icon(BACKSPACE));
+    type: 'button', class: 'key digit soft', 'aria-label': 'Ziffer löschen', on: { click: () => setInput(input.slice(0, -1)) }
+  }, icon(ICONS.backspace));
+  okButton.classList.add('digit');
 
   const root = el('div', { class: 'pad' },
     error,
-    el('div', { class: 'keys' },
-      el('div', { class: 'keys-grid cols-5' }, ...TOP_ROW.map((value) => quick(value, 'key alt quick'))),
-      el('div', { class: 'keys-grid cols-4' },
-        digit('7'), digit('8'), digit('9'), quick(60, 'key alt'),
-        digit('4'), digit('5'), digit('6'), quick(100, 'key alt'),
-        digit('1'), digit('2'), digit('3'), quick(140, 'key alt'),
-        backspace, digit('0'), okButton, quick(180, 'key alt'))));
+    el('div', { class: 'keys keys-sum' },
+      el('div', { class: 'keys-grid cols-3' }, ...QUICK_SUMS.map((value) => el('button', {
+        type: 'button', class: 'key quick', text: String(value), on: { click: () => setInput(String(value)) }
+      }))),
+      el('div', { class: 'keys-grid cols-3' },
+        ...'123456789'.split('').map(digit), backspace, digit('0'), okButton)),
+    secondButton('Rückgängig', onUndo, { small: true, disabled: undoDisabled, iconShapes: ICONS.back }));
   draw();
   return root;
 }

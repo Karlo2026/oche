@@ -1,54 +1,57 @@
-import { el, mainButton, linkButton, pageHead, segment } from '../dom.js';
+import { ICONS, doneMark, el, icon, mainButton, openMark, secondButton } from '../dom.js';
 import { MODES } from '../../logic/modes.js';
 import { LEVELS, LEVEL_LABELS, dailyTask } from '../../logic/daily.js';
+import { addDays } from '../../logic/dates.js';
 import { LEVEL_COUNT, completedLevels, currentLevel, levelInfo } from '../../logic/levels.js';
 import { countedDays, currentStreak, isDailyDoneToday, longestStreak, trainingDays } from '../../logic/streak.js';
 import { fmtInt } from '../format.js';
 
-const WEEKDAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
-const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const SVG = 'http://www.w3.org/2000/svg';
+const RADIUS = 104;
+const GAP = 1.2;
 
 /**
- * Kopfzeile-Datum, z. B. „Do 17.12.“.
- * @param {string} today Tag als `YYYY-MM-DD`.
- * @returns {string} Wochentag, Tag und Monat.
+ * Punkt auf dem Ring.
+ * @param {number} degrees Winkel in Grad (0 = 3 Uhr, im Uhrzeigersinn).
+ * @returns {string} `x y` mit zwei Nachkommastellen.
  */
-function dateText(today) {
-  const [y, m, d] = today.split('-').map(Number);
-  return `${WEEKDAYS[new Date(y, m - 1, d).getDay()]} ${String(d).padStart(2, '0')}.${String(m).padStart(2, '0')}.`;
+function ringPoint(degrees) {
+  const rad = (degrees * Math.PI) / 180;
+  return `${(120 + RADIUS * Math.cos(rad)).toFixed(2)} ${(120 + RADIUS * Math.sin(rad)).toFixed(2)}`;
 }
 
 /**
- * Monatskalender mit durchgestrichenen Tagen der geschafften Tageschallenge.
+ * Serienring: 20 Segmente für die letzten 20 Tage.
  * @param {string} today Heutiger Tag als `YYYY-MM-DD`.
  * @param {Set<string>} counted Gezählte Tage.
- * @returns {HTMLElement} Der Kalender.
+ * @param {number} streak Aktuelle Serie.
+ * @returns {SVGElement} Der Ring.
  */
-function calendar(today, counted) {
-  const [y, m, todayDay] = today.split('-').map(Number);
-  const days = new Date(y, m, 0).getDate();
-  const offset = (new Date(y, m - 1, 1).getDay() + 6) % 7;
-  const cells = [];
-  for (let i = 0; i < offset; i++) cells.push(el('div', { class: 'cal-cell' }));
-  for (let d = 1; d <= days; d++) {
-    const key = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-    const classes = ['cal-cell'];
-    if (counted.has(key)) classes.push('done');
-    if (d === todayDay) classes.push('today');
-    if (d > todayDay) classes.push('future');
-    cells.push(el('div', { class: classes.join(' '), text: String(d) }));
-  }
-  return el('div', { class: 'section' },
-    el('div', { class: 'cal-head' },
-      el('span', { class: 'title', text: `${MONTHS[m - 1]} ${y}` }),
-      el('span', { class: 'legend', text: '/ = Tageschallenge geschafft' })),
-    el('div', { class: 'cal-grid' },
-      ...['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((name) => el('div', { class: 'cal-dow', text: name })),
-      ...cells));
+function streakRing(today, counted, streak) {
+  const svg = document.createElementNS(SVG, 'svg');
+  const set = (node, attributes) => { for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, String(value)); return node; };
+  const hits = Array.from({ length: 20 }, (_, k) => counted.has(addDays(today, k - 19)));
+  set(svg, {
+    class: 'ring', viewBox: '0 0 240 240', role: 'img',
+    'aria-label': `Die letzten 20 Tage, ${hits.filter(Boolean).length} davon mit geschaffter Tageschallenge`
+  });
+  hits.forEach((on, k) => {
+    const from = -90 + k * 18 + GAP;
+    const to = -90 + (k + 1) * 18 - GAP;
+    svg.append(set(document.createElementNS(SVG, 'path'), {
+      class: `seg${on ? ' on' : ''}`, d: `M ${ringPoint(from)} A ${RADIUS} ${RADIUS} 0 0 1 ${ringPoint(to)}`
+    }));
+  });
+  const count = set(document.createElementNS(SVG, 'text'), { class: 'count', x: 120, y: 132 });
+  count.textContent = fmtInt(streak);
+  const label = set(document.createElementNS(SVG, 'text'), { class: 'count-label', x: 120, y: 160 });
+  label.textContent = 'Tage Serie';
+  svg.append(count, label);
+  return svg;
 }
 
 /**
- * Home-Bildschirm mit Serie, Kalender, Pfad-Zeile und Tageschallenge.
+ * Home-Bildschirm mit Serienring, Pfad-Fläche und Tageschallenge.
  * @param {{settings: object, sessions: object[], visits: object[], today: string, onLevel: (level: string) => void, onStart: (spec: object) => void, onStartLevel: (level: number) => void, onSettings: () => void}} options Einstellungen, Daten, heutiger Tag und Rückrufe.
  * @returns {HTMLElement} Der Bildschirm.
  */
@@ -57,33 +60,36 @@ export function homeScreen({ settings, sessions, visits, today, onLevel, onStart
   const done = isDailyDoneToday(sessions, today);
   const allDone = completedLevels(sessions).size >= LEVEL_COUNT;
   const info = levelInfo(currentLevel(sessions));
+  const chips = el('div', { class: 'chips' }, ...LEVELS.map((level) => el('button', {
+    type: 'button', class: `chip${level === settings.dailyLevel ? ' active' : ''}`, text: LEVEL_LABELS[level],
+    'aria-pressed': level === settings.dailyLevel ? 'true' : 'false', on: { click: () => onLevel(level) }
+  })));
   return el('section', { class: 'screen' },
-    pageHead('Oche', el('span', { text: dateText(today) }), linkButton('Einstellungen', onSettings)),
-    el('div', { class: 'streak' },
-      el('div', { class: 'streak-num', text: fmtInt(currentStreak(sessions, today)) }),
-      el('div', { class: 'streak-side' },
-        el('div', { class: 'title', text: 'Tage in Folge' }),
-        el('div', { class: 'row' }, el('span', { text: 'Rekord' }), el('span', { text: fmtInt(longestStreak(sessions)) })),
-        el('div', { class: 'row' }, el('span', { text: 'Gesamt' }), el('span', { text: fmtInt(trainingDays(visits)) })),
-        done
-          ? el('div', { class: 'status' }, el('span', { class: 'square' }), 'Heute erledigt')
-          : el('div', { class: 'status open' }, el('span', { class: 'square' }), 'Heute offen'))),
-    calendar(today, countedDays(sessions)),
-    el('div', { class: 'section' },
-      el('div', { class: 'label', text: 'Pfad' }),
-      allDone
-        ? el('p', { class: 'name', text: 'Alle 500 Level geschafft' })
-        : el('div', { class: 'path-row' },
-          el('div', {},
-            el('div', { class: 'name', text: `Level ${info.level} · ${info.chapterName}` }),
-            el('div', { text: info.title })),
-          linkButton('Weiter', () => onStartLevel(info.level)))),
-    el('div', { class: 'section' },
-      el('div', { class: 'label', text: 'Tageschallenge' }),
-      segment(LEVELS.map((level) => ({ label: LEVEL_LABELS[level], value: level })), settings.dailyLevel, onLevel),
-      el('div', { class: 'task-head' },
-        el('div', { class: 'task-title', text: MODES[task.mode].title(task.params) }),
-        el('div', { class: 'cat', text: task.category })),
-      mainButton(done ? 'Nochmal spielen' : 'Training starten',
-        () => onStart({ kind: 'daily', mode: task.mode, level: settings.dailyLevel, params: task.params }))));
+    el('div', { class: 'home-head' },
+      el('h1', { text: 'Oche' }),
+      el('button', { type: 'button', class: 'round-btn', 'aria-label': 'Einstellungen', on: { click: onSettings } }, icon(ICONS.gear))),
+    streakRing(today, countedDays(sessions), currentStreak(sessions, today)),
+    done
+      ? el('div', { class: 'status done' }, doneMark(), 'Heute erledigt')
+      : el('div', { class: 'status' }, openMark(), 'Heute offen'),
+    el('div', { class: 'numbers' },
+      el('span', { text: `Längste Serie: ${fmtInt(longestStreak(sessions))}` }),
+      el('span', { text: `Trainingstage insgesamt: ${fmtInt(trainingDays(visits))}` })),
+    el('div', { class: 'panel' },
+      el('div', { class: 'panel-head' },
+        el('span', { class: 'title', text: 'Pfad' }),
+        allDone ? null : el('span', { class: 'side', text: `Kapitel ${info.chapter} · ${info.chapterName}` })),
+      ...(allDone
+        ? [el('p', { class: 'all-done', text: 'Alle 500 Level geschafft' })]
+        : [el('div', {}, el('div', { class: 'big-line', text: `Level ${info.level}` }), el('div', { class: 'level-title', text: info.title })),
+          secondButton('Weiter', () => onStartLevel(info.level))])),
+    el('div', { class: 'panel' },
+      el('div', { class: 'panel-head' },
+        el('span', { class: 'title', text: 'Tageschallenge' }),
+        el('span', { class: 'side', text: task.category })),
+      chips,
+      el('div', { class: 'task-title', text: MODES[task.mode].title(task.params) }),
+      done
+        ? secondButton('Nochmal spielen', () => onStart({ kind: 'daily', mode: task.mode, level: settings.dailyLevel, params: task.params }))
+        : mainButton('Starten', () => onStart({ kind: 'daily', mode: task.mode, level: settings.dailyLevel, params: task.params }))));
 }

@@ -1,4 +1,4 @@
-import { el, linkButton, mainButton } from '../dom.js';
+import { el, mainButton, secondButton } from '../dom.js';
 import { getAllSessions } from '../../data/db.js';
 import { currentStreak } from '../../logic/streak.js';
 import { LEVEL_COUNT } from '../../logic/levels.js';
@@ -10,7 +10,7 @@ import { dayKey } from '../../logic/dates.js';
  * @returns {HTMLElement} Der Bildschirm.
  */
 export function resultScreen({ session, status, onDone, onNext }) {
-  const streakLine = el('p', { class: 'muted', text: '' });
+  const streakLine = el('p', { class: 'sub', text: '' });
   if (session.kind === 'daily' && status.success) {
     getAllSessions().then((sessions) => {
       streakLine.textContent = `Serie: ${currentStreak(sessions, dayKey(new Date()))} Tage`;
@@ -23,5 +23,5 @@ export function resultScreen({ session, status, onDone, onNext }) {
     el('p', { class: 'result-text', text: status.resultText }),
     streakLine,
     hasNext ? mainButton('Nächstes Level', () => onNext(level + 1)) : null,
-    hasNext ? linkButton('Fertig', onDone) : mainButton('Fertig', onDone));
+    hasNext ? secondButton('Fertig', onDone) : mainButton('Fertig', onDone));
 }

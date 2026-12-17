@@ -1,4 +1,4 @@
-import { arrow, el, linkButton, segment } from '../dom.js';
+import { ICONS, el, icon, segment } from '../dom.js';
 import { openSheet } from '../sheet.js';
 import { sumPad } from '../pads/sum-pad.js';
 import { dartsPad } from '../pads/darts-pad.js';
@@ -62,22 +62,12 @@ function marks(count) {
   const shapes = count === 1
     ? '<path d="M5 17L17 5"/>'
     : `<path d="M5 17L17 5"/><path d="M5 5l12 12"/>${count === 3 ? '<circle cx="11" cy="11" r="10"/>' : ''}`;
-  wrapper.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${shapes}</svg>`;
+  wrapper.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes}</svg>`;
   return wrapper;
 }
 
 /**
- * Zeile einer Aufnahmen-Tabelle.
- * @param {string[]|Node[]} cells Zellen.
- * @param {string} [className] Zusätzliche Klassen.
- * @returns {HTMLElement} Die Zeile.
- */
-function logRow(cells, className = '') {
-  return el('div', { class: `log-row ${className}`.trim() }, ...cells.map((cell) => el('div', { class: 'log-cell' }, cell)));
-}
-
-/**
- * Session-Bildschirm mit Aufgabenzeile, Aufnahmen-Tabelle, Eingabe-Umschalter und Tastenblock.
+ * Session-Bildschirm mit Aufgabenfläche, Anzeige des Spiels, Eingabe-Umschalter und Tastenblock.
  * @param {{session: object, settings: object, onDone: (session: object, status: object) => void, onCancel: () => void}} options Session, Einstellungen (inputMode wird hier gespeichert) und Rückrufe.
  * @returns {HTMLElement} Der Bildschirm.
  */
@@ -336,73 +326,59 @@ export function sessionScreen({ session, settings, onDone, onCancel }) {
   }
 
   /**
-   * Das Eingabefeld der laufenden Zeile (Text und Strich dahinter).
+   * Feld mit der laufenden Summen-Eingabe.
    * @returns {HTMLElement} Das Feld.
    */
-  function inputField() {
-    const sumText = inputMode === 'darts' && running.length ? String(running.reduce((sum, dart) => sum + dart.points, 0)) : '';
-    const field = el('span', { class: 'input', text: inputMode === 'sum' ? inputValue : sumText });
-    inputEl = inputMode === 'sum' ? field : null;
-    return el('span', {}, field, el('span', { class: 'caret' }));
+  function sumField() {
+    const field = el('div', { class: `sum-field${inputValue === '' ? ' empty' : ''}`, text: inputValue === '' ? '0' : inputValue });
+    inputEl = field;
+    return field;
   }
 
   /**
-   * Tabelle „Nr. | Punkte | Schnitt“ bzw. „Nr. | Punkte | Rest“.
+   * Die letzten 5 Summen als Chips (neueste links).
    * @param {object} status Aktueller Status.
-   * @returns {HTMLElement} Tabelle.
+   * @returns {HTMLElement|null} Zeile „Letzte“ oder null ohne Aufnahmen bzw. bei anderen Kontexten.
    */
-  function simpleLog(status) {
-    const checkoutLog = mode.context === 'checkout';
-    const rows = [logRow(['Nr.', 'Punkte', checkoutLog ? 'Rest' : 'Schnitt'], 'head')];
-    let sumTotal = 0;
-    let sumDarts = 0;
-    visits.forEach((visit, i) => {
-      sumTotal += visit.total;
-      sumDarts += visit.dartsThrown;
-      const last = checkoutLog ? String(visit.restBefore - (visit.bust ? 0 : visit.total)) : fmtAverage((sumTotal / sumDarts) * 3);
-      rows.push(logRow([String(i + 1), visit.bust ? 'Bust' : String(visit.total), last]));
-    });
-    rows.push(logRow([String(visits.length + 1), inputField(), checkoutLog ? String(status.rest) : ''], 'run'));
-    if (session.mode === 'score') {
-      for (let n = visits.length + 2; n <= session.params.visits; n++) rows.push(logRow([String(n), '–', '–'], 'future'));
-    }
-    return el('div', { class: 'log' }, ...rows);
+  function lastChips(status) {
+    if (!['scoring', 'checkout', 'x01'].includes(mode.context)) return null;
+    const own = mode.context === 'x01'
+      ? visits.filter((visit) => visit.player === status.player && (visit.leg ?? 0) === status.board.leg)
+      : visits;
+    if (own.length === 0) return null;
+    return el('div', { class: 'last' }, 'Letzte',
+      el('div', { class: 'chips-last' }, ...own.slice(-5).reverse().map((visit) => el('span', { class: 'c', text: visit.bust ? 'Bust' : String(visit.total) }))));
   }
 
   /**
-   * Anzeige für X01: Spielerkopf und Tabelle des laufenden Legs.
+   * Aufgabenfläche: Titel und Fortschritt, rechts Rest bzw. Schnitt.
+   * @param {object} status Aktueller Status.
+   * @returns {HTMLElement} Die Fläche.
+   */
+  function taskPanel(status) {
+    let big = null;
+    if (mode.context === 'checkout') big = ['Rest', String(status.rest)];
+    else if (mode.context === 'scoring') {
+      const total = visits.reduce((sum, visit) => sum + visit.total, 0);
+      const darts = visits.reduce((sum, visit) => sum + visit.dartsThrown, 0);
+      big = ['Schnitt', darts === 0 ? '–' : fmtAverage((total / darts) * 3)];
+    }
+    return el('div', { class: 'panel task-panel' },
+      el('div', {}, el('div', { class: 't', text: mode.title(session.params) }), el('div', { class: 'p', text: status.progressText })),
+      big ? el('div', { class: 'big' }, el('small', { text: big[0] }), el('b', { text: big[1] })) : null);
+  }
+
+  /**
+   * Anzeige für X01: eine Fläche je Spieler.
    * @param {object} status Aktueller Status.
    * @returns {HTMLElement} Anzeige.
    */
   function x01Board(status) {
     const { board } = status;
-    const players = board.players;
-    const heads = Array.from({ length: players }, (_, p) => el('div', { class: `player${status.player === p ? ' active' : ''}` },
+    return el('div', { class: 'players' }, ...Array.from({ length: board.players }, (_, p) => el('div', { class: `player${status.player === p ? ' active' : ''}` },
       el('div', { class: 'name', text: PLAYER_NAMES[p] }),
       el('div', { class: 'rest', text: String(board.rests[p]) }),
-      el('div', { class: 'meta', text: `Legs ${board.legsWon[p]} · Schnitt ${fmtAverage(board.averages[p])}` })));
-    const leg = visits.filter((visit) => (visit.leg ?? 0) === board.leg);
-    const rows = [];
-    if (players === 1) {
-      rows.push(logRow(['Nr.', 'Punkte', 'Rest'], 'head'));
-      leg.forEach((visit, i) => rows.push(logRow([String(i + 1), visit.bust ? 'Bust' : String(visit.total), String(visit.restBefore - (visit.bust ? 0 : visit.total))])));
-      rows.push(logRow([String(leg.length + 1), inputField(), String(status.rest)], 'run'));
-    } else {
-      rows.push(logRow(['Nr.', PLAYER_NAMES[0], PLAYER_NAMES[1]], 'head'));
-      const grid = [];
-      const place = (index, player, value) => {
-        const round = Math.floor(index / 2);
-        grid[round] = grid[round] ?? [String(round + 1), '', ''];
-        grid[round][1 + player] = value;
-      };
-      leg.forEach((visit, i) => place(i, visit.player, visit.bust ? 'Bust' : String(visit.total)));
-      place(leg.length, status.player, inputField());
-      const runRound = Math.floor(leg.length / 2);
-      grid.forEach((cells, round) => rows.push(logRow(cells, round === runRound ? 'run' : '')));
-    }
-    return el('div', {},
-      el('div', { class: `players p${players}` }, ...heads),
-      el('div', { class: 'log' }, ...rows));
+      el('div', { class: 'meta', text: `Legs ${board.legsWon[p]} · Schnitt ${fmtAverage(board.averages[p])}` }))));
   }
 
   /**
@@ -413,23 +389,23 @@ export function sessionScreen({ session, settings, onDone, onCancel }) {
   function cricketBoard(status) {
     const { board } = status;
     const players = board.players;
-    const head = players === 2
-      ? el('div', { class: 'cricket-row head' }, el('div'),
-        ...[0, 1].map((p) => el('div', { class: `player${status.player === p ? ' active' : ''}` },
-          el('div', { class: 'name', text: PLAYER_NAMES[p] }), el('div', { class: 'pts', text: String(board.points[p]) }))))
-      : null;
+    const head = el('div', { class: 'cricket-row head' }, el('div'),
+      ...Array.from({ length: players }, (_, p) => el('div', { class: `who${status.player === p ? ' active' : ''}` },
+        PLAYER_NAMES[p], players === 2 ? el('span', { class: 'pts', text: String(board.points[p]) }) : null)));
     const rows = CRICKET_NUMBERS.map((number, i) => {
       const allClosed = board.marks[0][i] >= 3 && (players === 1 || board.marks[1][i] >= 3);
       return el('div', { class: `cricket-row${allClosed ? ' closed' : ''}` },
         el('div', { class: 'num', text: number === 25 ? 'Bull' : String(number) }),
         ...Array.from({ length: players }, (_, p) => el('div', { class: 'marks' }, marks(board.marks[p][i]))));
     });
-    const slots = [0, 1, 2].map((i) => el('div', { class: 'dart-slot', text: running[i] ? cricketDartText(running[i]) : '–' }));
-    return el('div', { class: `cricket p${players}` }, head, ...rows, el('div', { class: 'dart-row' }, ...slots));
+    const slots = [0, 1, 2].map((i) => el('div', { class: `dart-slot${running[i] ? ' on' : ''}`, text: running[i] ? cricketDartText(running[i]) : '–' }));
+    return el('div', {},
+      el('div', { class: `cricket p${players}` }, head, ...rows),
+      el('div', { class: 'dart-row', style: 'margin-top: 12px' }, ...slots));
   }
 
   /**
-   * Anzeige für Zielspiele: Zielname und drei Quadrate für die Darts.
+   * Anzeige für Zielspiele: Zielname und drei Kreise für die Darts.
    * @param {object} status Aktueller Status.
    * @returns {HTMLElement} Anzeige.
    */
@@ -446,44 +422,56 @@ export function sessionScreen({ session, settings, onDone, onCancel }) {
    * @returns {HTMLElement} Inhaltsbereich.
    */
   function content(status) {
-    let inner;
+    let inner = null;
     if (mode.context === 'x01') inner = x01Board(status);
     else if (mode.context === 'cricket') inner = cricketBoard(status);
     else if (mode.context === 'target') inner = targetBoard(status);
-    else inner = simpleLog(status);
     return el('div', { class: 'session-content' }, inner);
   }
 
   /** Zeichnet den ganzen Bildschirm neu. */
   function draw() {
     const status = currentStatus();
-    const hasUndoInRow = inputMode === 'sum' || inputMode === 'hits';
     const undoDisabled = inputMode === 'sum' ? visits.length === 0 : visits.length === 0 && running.length === 0;
     let pad;
-    if (inputMode === 'sum') pad = sumPad({ onSubmit: onSum, onInput: (text) => { inputValue = text; if (inputEl) inputEl.textContent = text; } });
-    else if (inputMode === 'darts') pad = dartsPad({ context: 'checkout', rest: status.rest, darts: running, onDart, onUndo: undo, undoDisabled });
-    else if (inputMode === 'hits') pad = hitsPad({ onHit });
+    if (inputMode === 'sum') {
+      pad = sumPad({
+        onSubmit: onSum, onUndo: undo, undoDisabled,
+        onInput: (text) => {
+          inputValue = text;
+          if (inputEl) {
+            inputEl.textContent = text === '' ? '0' : text;
+            inputEl.classList.toggle('empty', text === '');
+          }
+        }
+      });
+    } else if (inputMode === 'darts') {
+      pad = dartsPad({ rest: isCheckoutLike ? status.rest : null, darts: running, onDart, onUndo: undo, undoDisabled });
+    } else if (inputMode === 'hits') pad = hitsPad({ onHit, onUndo: undo, undoDisabled });
     else pad = cricketPad({ onDart: onCricketDart, onUndo: undo, undoDisabled });
     const name = session.kind === 'game' ? GAME_NAMES[session.mode] : session.kind === 'level' ? `Level ${session.params.level}` : CATEGORY_LABELS[session.mode];
     const area = content(status);
+    const last = lastChips(status);
     root.replaceChildren(
       el('header', { class: 'session-head' },
-        el('button', { type: 'button', class: 'link-btn back', on: { click: cancel } }, el('span', { class: 'flip' }, arrow()), 'Abbrechen'),
-        el('div', { class: 'session-title', text: name })),
-      el('div', { class: 'task' },
-        el('div', { class: 'task-title', text: mode.title(session.params) }),
-        el('div', { class: 'mono13 muted', text: status.progressText })),
+        el('button', { type: 'button', class: 'back-btn', on: { click: cancel } }, icon(ICONS.back), 'Abbrechen'),
+        el('div', { class: 'session-title', text: name }),
+        el('span')),
+      taskPanel(status),
       area,
-      el('div', { class: 'control-row' },
-        mode.inputModes.length > 1
-          ? segment([{ label: 'Summe', value: 'sum' }, { label: 'Pfeile', value: 'darts' }], inputMode, (value) => {
-            inputMode = value;
-            settings.inputMode = value;
-            saveSettings(settings);
-            draw();
-          }, running.length > 0)
-          : el('span'),
-        hasUndoInRow ? linkButton('Rückgängig', undo, undoDisabled) : null),
+      mode.inputModes.length > 1 || last
+        ? el('div', { class: 'control-row' },
+          mode.inputModes.length > 1
+            ? segment([{ label: 'Summe', value: 'sum' }, { label: 'Pfeile', value: 'darts' }], inputMode, (value) => {
+              inputMode = value;
+              settings.inputMode = value;
+              saveSettings(settings);
+              draw();
+            }, running.length > 0)
+            : el('span'),
+          last)
+        : null,
+      inputMode === 'sum' ? sumField() : null,
       pad);
     area.scrollTop = area.scrollHeight;
   }

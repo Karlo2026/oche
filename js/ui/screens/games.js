@@ -1,4 +1,4 @@
-import { el, linkButton, pageHead, segment } from '../dom.js';
+import { el, mainButton, pageTitle, segment } from '../dom.js';
 import { openSheet } from '../sheet.js';
 
 const GAMES = [
@@ -18,7 +18,7 @@ const PLAYERS = [{ label: 'Allein', value: 1 }, { label: 'Gegen Gast', value: 2 
  * @returns {Promise<{mode: string, params: object}>} Modus und Parameter.
  */
 async function configure(name) {
-  const content = el('div');
+  const content = el('div', { class: 'screen' });
   const choice = { variant: 'all', target: 'T20', visits: 10, start: 501, legsToWin: 1, players: 1 };
   const pick = (key) => (value) => { choice[key] = value; };
   if (name === 'X01') {
@@ -55,13 +55,12 @@ async function configure(name) {
  */
 export function gamesScreen({ onStart }) {
   return el('section', { class: 'screen' },
-    pageHead('Spiele'),
-    ...GAMES.map((game) => el('div', { class: 'game-row' },
-      el('div', { class: 'game-text' },
-        el('div', { class: 'game-name', text: game.name }),
-        el('div', { class: 'muted game-desc', text: game.text })),
-      linkButton('Starten', async () => {
+    pageTitle('Spiele'),
+    ...GAMES.map((game) => el('div', { class: 'game-card' },
+      el('div', { class: 'game-name', text: game.name }),
+      el('div', { class: 'game-desc', text: game.text }),
+      mainButton('Starten', async () => {
         const spec = await configure(game.name);
         onStart({ kind: 'game', level: null, ...spec });
-      }))));
+      }, true))));
 }

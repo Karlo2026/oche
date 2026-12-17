@@ -48,9 +48,6 @@ export function lineChart({ values, labels, format }) {
   svg.append(svgEl('text', {
     class: 'value', x: lastX, y: y(values[lastIndex]) - 10, 'text-anchor': lastX > 300 ? 'end' : 'middle'
   }, format(values[lastIndex])));
-  labels.forEach((label, i) => {
-    const anchor = i === 0 ? 'start' : i === labels.length - 1 ? 'end' : 'middle';
-    svg.append(svgEl('text', { x: x(i), y: 134, 'text-anchor': anchor }, label));
-  });
+  labels.forEach((label, i) => svg.append(svgEl('text', { x: x(i), y: 134, 'text-anchor': 'middle' }, label)));
   return svg;
 }

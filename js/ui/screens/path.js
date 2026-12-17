@@ -1,4 +1,4 @@
-import { el, pageHead } from '../dom.js';
+import { ICONS, el, icon, mainButton, pageTitle } from '../dom.js';
 import { openSheet } from '../sheet.js';
 import { CHAPTERS, LEVEL_COUNT, completedLevels, currentLevel, levelInfo } from '../../logic/levels.js';
 
@@ -31,12 +31,10 @@ export function pathScreen({ sessions, onStartLevel }) {
     const info = levelInfo(n);
     const isDone = done.has(n);
     const isCurrent = n === current && !isDone;
-    const locked = !isDone && !isCurrent;
     const text = el('div', { class: 'text' }, info.title, el('small', { text: info.category }));
-    const num = el('div', { class: 'num' }, el('span', { class: isDone ? 'strike' : '', text: String(n) }));
     if (isDone) {
       return el('button', {
-        type: 'button', class: 'level-row', 'data-level': n,
+        type: 'button', class: 'level-row done', 'data-level': n,
         on: {
           click: async () => {
             const answer = await openSheet({
@@ -46,13 +44,17 @@ export function pathScreen({ sessions, onStartLevel }) {
             if (answer) onStartLevel(n);
           }
         }
-      }, num, text, el('div', { class: 'state', text: 'geschafft' }));
+      }, el('span', { class: 'circle' }, icon(ICONS.check)), text);
     }
     if (isCurrent) {
-      return el('div', { class: 'level-row current', 'data-level': n }, num, text,
-        el('button', { type: 'button', class: 'start', text: 'Starten', on: { click: () => onStartLevel(n) } }));
+      return el('div', { class: 'level-row current', 'data-level': n },
+        el('span', { class: 'circle', text: String(n) }), text, mainButton('Starten', () => onStartLevel(n), true));
     }
-    return el('div', { class: `level-row${locked ? ' locked' : ''}`, 'data-level': n }, num, text, el('div', { class: 'state', text: 'gesperrt' }));
+    const lock = icon(ICONS.lock);
+    lock.className = 'lock';
+    lock.setAttribute('role', 'img');
+    lock.setAttribute('aria-label', 'gesperrt');
+    return el('div', { class: 'level-row locked', 'data-level': n }, el('span', { class: 'circle', text: String(n) }), text, lock);
   }
 
   /** Zeichnet Kapitelwahl und Liste neu. */
@@ -62,14 +64,19 @@ export function pathScreen({ sessions, onStartLevel }) {
     const inChapter = Array.from({ length: size }, (_, i) => start + i);
     const finished = inChapter.filter((n) => done.has(n)).length;
     const go = (delta) => () => { chapter += delta; draw(false); };
+    const fill = el('div', { class: 'bar-fill' });
+    fill.style.width = `${(finished / size) * 100}%`;
     root.replaceChildren(
-      pageHead('Pfad', el('span', { text: `${done.size} von ${LEVEL_COUNT}` })),
-      el('div', { class: 'chapter-nav' },
-        el('button', { type: 'button', 'aria-label': 'Vorheriges Kapitel', text: '‹', disabled: chapter === 1, on: { click: go(-1) } }),
-        el('div', { class: 'mid' },
-          el('div', { class: 'name', text: `Kapitel ${chapter} · ${CHAPTERS[chapter - 1].name}` }),
-          el('div', { class: 'mono13 muted', text: `${finished} von ${size} geschafft` })),
-        el('button', { type: 'button', 'aria-label': 'Nächstes Kapitel', text: '›', disabled: chapter === CHAPTERS.length, on: { click: go(1) } })),
+      pageTitle('Pfad', `${done.size} von ${LEVEL_COUNT}`),
+      el('div', { class: 'panel chapter-box' },
+        el('div', { class: 'chapter-nav' },
+          el('button', { type: 'button', class: 'round-btn on-surface', 'aria-label': 'Vorheriges Kapitel', text: '‹', disabled: chapter === 1, on: { click: go(-1) } }),
+          el('div', { class: 'mid' },
+            el('div', { class: 'kicker', text: `Kapitel ${chapter}` }),
+            el('div', { class: 'name', text: CHAPTERS[chapter - 1].name }),
+            el('div', { class: 'count', text: `${finished} von ${size} geschafft` })),
+          el('button', { type: 'button', class: 'round-btn on-surface', 'aria-label': 'Nächstes Kapitel', text: '›', disabled: chapter === CHAPTERS.length, on: { click: go(1) } })),
+        el('div', { class: 'bar' }, fill)),
       el('div', { class: 'levels' }, ...inChapter.map(levelRow)));
     if (scroll) {
       const row = root.querySelector(`[data-level="${current}"]`);

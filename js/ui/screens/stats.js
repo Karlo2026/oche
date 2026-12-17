@@ -1,4 +1,4 @@
-import { el, pageHead } from '../dom.js';
+import { el, pageTitle } from '../dom.js';
 import { lineChart } from '../chart.js';
 import { computeStats, weeklyStats } from '../../logic/stats.js';
 import { trainingDays } from '../../logic/streak.js';
@@ -37,7 +37,7 @@ function weekLabel(weekStart) {
  * @returns {HTMLElement} Der Bildschirm.
  */
 export function statsScreen({ visits, today }) {
-  const screen = el('section', { class: 'screen' }, pageHead('Statistik'));
+  const screen = el('section', { class: 'screen' }, pageTitle('Statistik'));
   if (visits.length === 0) {
     screen.append(el('p', { class: 'muted', text: 'Noch keine Würfe. Starte die Tageschallenge auf Home.' }));
     return screen;
@@ -56,13 +56,13 @@ export function statsScreen({ visits, today }) {
   screen.append(
     el('div', { class: 'tiles' }, ...tiles.map(([label, value]) => el('div', { class: 'tile' },
       el('div', { class: 'tile-label', text: label }), el('div', { class: 'tile-value', text: value })))),
-    el('div', { class: 'section' },
+    el('div', { class: 'panel' },
       el('h2', { text: 'Verlauf' }),
       el('div', { class: 'chart-title', text: '3-Dart-Durchschnitt' }),
       lineChart({ values: weeks.map((week) => week.average), labels, format: fmtAverage }),
       el('div', { class: 'chart-title', text: 'Trefferquote' }),
       lineChart({ values: weeks.map((week) => week.hitRate), labels, format: fmtPercent })),
-    el('div', { class: 'section' },
+    el('div', { class: 'panel' },
       el('h2', { text: 'Genauigkeit' }),
       accuracyRow('Singles', stats.singles), accuracyRow('Doubles', stats.doubles), accuracyRow('Triples', stats.triples)));
   return screen;

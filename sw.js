@@ -1,0 +1,56 @@
+const CACHE_NAME = 'oche-1.0.0';
+const APP_SHELL = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './css/app.css',
+  './icons/icon-180.png',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './js/data/backup.js',
+  './js/data/db.js',
+  './js/data/settings.js',
+  './js/logic/daily.js',
+  './js/logic/darts.js',
+  './js/logic/dates.js',
+  './js/logic/modes.js',
+  './js/logic/random.js',
+  './js/logic/stats.js',
+  './js/logic/streak.js',
+  './js/main.js',
+  './js/ui/dom.js',
+  './js/ui/format.js',
+  './js/ui/pads/darts-pad.js',
+  './js/ui/pads/hits-pad.js',
+  './js/ui/pads/sum-pad.js',
+  './js/ui/screens/games.js',
+  './js/ui/screens/home.js',
+  './js/ui/screens/placeholder.js',
+  './js/ui/screens/result.js',
+  './js/ui/screens/session.js',
+  './js/ui/screens/settings.js',
+  './js/ui/screens/stats.js',
+  './js/ui/sheet.js'
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(APP_SHELL))
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((names) => Promise.all(names.filter((name) => name !== CACHE_NAME).map((name) => caches.delete(name))))
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const request = event.request;
+  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  event.respondWith(caches.match(request).then((cached) => cached || fetch(request)));
+});

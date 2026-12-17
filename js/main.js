@@ -1,5 +1,6 @@
 import { el, clear } from './ui/dom.js';
-import { placeholderScreen } from './ui/screens/placeholder.js';
+import { pathScreen } from './ui/screens/path.js';
+import { missionsScreen } from './ui/screens/missions.js';
 import { homeScreen } from './ui/screens/home.js';
 import { gamesScreen } from './ui/screens/games.js';
 import { statsScreen } from './ui/screens/stats.js';
@@ -9,6 +10,7 @@ import { openSettings } from './ui/screens/settings.js';
 import { getAllSessions, getAllVisits, getVisitsBySession, openDb, putSession } from './data/db.js';
 import { applyTheme, loadSettings, saveSettings } from './data/settings.js';
 import { dayKey } from './logic/dates.js';
+import { levelInfo } from './logic/levels.js';
 
 const TABS = [
   { route: 'home', label: 'Home' },
@@ -29,13 +31,25 @@ let renderToken = 0;
 /**
  * Startet eine neue Session und wechselt in den Session-Bildschirm.
  * @param {{kind: string, mode: string, level: string|null, params: object}} spec Art, Modus, Stufe und Parameter.
+ * @param {string} [origin] Ursprungs-Tab; ohne Angabe Home bei Tageschallenge, Spiele bei Spielen.
  * @returns {Promise<void>}
  */
-async function startSession(spec) {
-  state.origin = spec.kind === 'daily' ? 'home' : 'spiele';
+async function startSession(spec, origin) {
+  state.origin = origin ?? (spec.kind === 'daily' ? 'home' : 'spiele');
   state.session = await createSession(spec);
   state.finished = null;
   location.hash = '#/session';
+}
+
+/**
+ * Startet ein Level des Pfads.
+ * @param {number} n Level von 1 bis 500.
+ * @param {string} origin Ursprungs-Tab.
+ * @returns {Promise<void>}
+ */
+function startLevel(n, origin) {
+  const info = levelInfo(n);
+  return startSession({ kind: 'level', mode: info.mode, level: null, params: info.params }, origin);
 }
 
 /**
@@ -50,14 +64,18 @@ async function buildScreen(route) {
       return homeScreen({
         settings, sessions, visits, today: dayKey(new Date()),
         onLevel: (level) => { settings.dailyLevel = level; saveSettings(settings); render(); },
-        onStart: startSession,
+        onStart: (spec) => startSession(spec),
+        onStartLevel: (n) => startLevel(n, 'home'),
         onSettings: () => openSettings(settings)
       });
     }
-    case 'pfad': return placeholderScreen('Pfad');
-    case 'missionen': return placeholderScreen('Missionen');
-    case 'statistik': return statsScreen({ visits: await getAllVisits() });
-    case 'spiele': return gamesScreen({ onStart: startSession });
+    case 'pfad': return pathScreen({ sessions: await getAllSessions(), onStartLevel: (n) => startLevel(n, 'pfad') });
+    case 'missionen': {
+      const [sessions, visits] = await Promise.all([getAllSessions(), getAllVisits()]);
+      return missionsScreen({ sessions, visits });
+    }
+    case 'statistik': return statsScreen({ visits: await getAllVisits(), today: dayKey(new Date()) });
+    case 'spiele': return gamesScreen({ onStart: (spec) => startSession(spec) });
     case 'session':
       if (!state.session) return null;
       return sessionScreen({
@@ -75,7 +93,11 @@ async function buildScreen(route) {
       });
     case 'ergebnis':
       if (!state.finished) return null;
-      return resultScreen({ ...state.finished, onDone: () => { location.hash = `#/${state.origin}`; } });
+      return resultScreen({
+        ...state.finished,
+        onDone: () => { location.hash = `#/${state.origin}`; },
+        onNext: (n) => startLevel(n, state.origin)
+      });
     default: return null;
   }
 }

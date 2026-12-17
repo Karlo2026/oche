@@ -118,3 +118,13 @@ export function mainButton(label, onClick) {
 export function linkButton(label, onClick, disabled = false) {
   return el('button', { type: 'button', class: 'link-btn', disabled, text: label, on: { click: onClick } });
 }
+
+/**
+ * Erzeugt die Kopfzeile einer Seite (Titel links, Zusatz rechts, Linie darunter).
+ * @param {string} title Titel.
+ * @param {...(Node|string|null)} extra Zusatz rechts.
+ * @returns {HTMLElement} Die Kopfzeile.
+ */
+export function pageHead(title, ...extra) {
+  return el('div', { class: 'page-head' }, el('h1', { text: title }), extra.length ? el('div', { class: 'extra' }, ...extra) : null);
+}

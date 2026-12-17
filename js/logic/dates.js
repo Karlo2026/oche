@@ -46,3 +46,14 @@ export function dayIndex(day) {
   const [y, m, d] = parseDay(day);
   return Math.round((Date.UTC(y, m - 1, d) - Date.UTC(2026, 0, 1)) / 86400000);
 }
+
+/**
+ * Montag der Woche eines Tages.
+ * @param {string} day Tag als `YYYY-MM-DD`.
+ * @returns {string} Montag der Woche als `YYYY-MM-DD`.
+ */
+export function weekStart(day) {
+  const [y, m, d] = parseDay(day);
+  const weekday = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return addDays(day, -((weekday + 6) % 7));
+}

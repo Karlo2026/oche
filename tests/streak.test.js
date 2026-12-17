@@ -38,3 +38,7 @@ test('nicht geschaffte Tages-Session und Spiel-Session zählen nicht', () => {
 test('Trainingstage zählt verschiedene Tage', () => {
   assert.equal(trainingDays([{ day: 'a' }, { day: 'a' }, { day: 'b' }]), 2);
 });
+
+test('Trainingstage ignoriert Aufnahmen des Gasts', () => {
+  assert.equal(trainingDays([{ day: 'a', player: 0 }, { day: 'b', player: 1 }, { day: 'c' }]), 2);
+});

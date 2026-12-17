@@ -44,12 +44,12 @@ export function longestStreak(sessions) {
 }
 
 /**
- * Anzahl verschiedener Trainingstage.
- * @param {object[]} visits Alle Aufnahmen.
+ * Anzahl verschiedener Trainingstage von „Ich“ (Spieler 0).
+ * @param {object[]} visits Alle Aufnahmen; Aufnahmen anderer Spieler werden ignoriert.
  * @returns {number} Anzahl Tage.
  */
 export function trainingDays(visits) {
-  return new Set(visits.map((visit) => visit.day)).size;
+  return new Set(visits.filter((visit) => (visit.player ?? 0) === 0).map((visit) => visit.day)).size;
 }
 
 /**

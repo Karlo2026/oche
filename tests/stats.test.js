@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { computeStats } from '../js/logic/stats.js';
+import { computeStats, weeklyStats } from '../js/logic/stats.js';
 
 const dart = (target, hit) => ({ target, segment: null, multiplier: null, points: null, hit });
 
@@ -46,4 +46,37 @@ test('gemischte Aufnahmen', () => {
   // Doubles: D16, D16, DB -> 2 von 3
   assert.deepEqual(stats.doubles, { hits: 2, attempts: 3, rate: 2 / 3 });
   assert.deepEqual(stats.triples, { hits: 0, attempts: 0, rate: null });
+});
+
+test('Aufnahmen von Spieler 1 ändern keine Kennzahl', () => {
+  const mine = { context: 'scoring', inputMode: 'sum', total: 60, dartsThrown: 3, darts: [], checkoutAttempt: false, checkout: false, doubleAttempts: null, player: 0 };
+  const guest = { ...mine, total: 180, player: 1 };
+  assert.deepEqual(computeStats([mine, guest]), computeStats([mine]));
+  assert.equal(computeStats([guest]).totalDarts, 0);
+});
+
+test('average enthält x01-Aufnahmen', () => {
+  const visit = (context, total) => ({ context, inputMode: 'sum', total, dartsThrown: 3, darts: [], checkoutAttempt: false, checkout: false, doubleAttempts: null });
+  // (60 + 100) / 6 Darts * 3 = 80
+  assert.equal(computeStats([visit('scoring', 60), visit('x01', 100)]).average, 80);
+});
+
+test('weeklyStats: 8 Wochen, älteste zuerst, leere Wochen null', () => {
+  const dart = (hit) => ({ target: 'T20', segment: null, multiplier: null, points: null, hit });
+  const visits = [
+    // Woche ab 2026-12-14: Schnitt 60 / 3 * 3 = 60, Trefferquote 1 von 2
+    { day: '2026-12-16', context: 'scoring', inputMode: 'sum', total: 60, dartsThrown: 3, darts: [], checkoutAttempt: false, checkout: false, doubleAttempts: null },
+    { day: '2026-12-17', context: 'target', inputMode: 'hits', total: null, dartsThrown: 2, darts: [dart(true), dart(false)], checkoutAttempt: false, checkout: false, doubleAttempts: null },
+    // Woche ab 2026-12-07: Schnitt 90
+    { day: '2026-12-08', context: 'scoring', inputMode: 'sum', total: 90, dartsThrown: 3, darts: [], checkoutAttempt: false, checkout: false, doubleAttempts: null }
+  ];
+  const weeks = weeklyStats(visits, '2026-12-17');
+  assert.equal(weeks.length, 8);
+  assert.equal(weeks[7].weekStart, '2026-12-14');
+  assert.equal(weeks[0].weekStart, '2026-10-26');
+  assert.equal(weeks[7].average, 60);
+  assert.equal(weeks[7].hitRate, 0.5);
+  assert.equal(weeks[6].average, 90);
+  assert.equal(weeks[6].hitRate, null);
+  assert.equal(weeks[3].average, null);
 });

@@ -1,3 +1,5 @@
+import { addDays, weekStart } from './dates.js';
+
 /**
  * Verhältnis oder null bei Nenner 0.
  * @param {number} numerator Zähler.
@@ -30,12 +32,13 @@ function accuracy(darts, letter) {
 }
 
 /**
- * Berechnet alle Kennzahlen aus den Aufnahmen.
- * @param {object[]} visits Alle Aufnahmen.
+ * Berechnet alle Kennzahlen aus den Aufnahmen von „Ich“ (Spieler 0).
+ * @param {object[]} allVisits Alle Aufnahmen; Aufnahmen anderer Spieler werden ignoriert.
  * @returns {{average: number|null, checkoutRate: number|null, doubleRate: number|null, hitRate: number|null, totalDarts: number, singles: object, doubles: object, triples: object}} Kennzahlen.
  */
-export function computeStats(visits) {
-  const scoring = visits.filter((visit) => visit.context === 'scoring');
+export function computeStats(allVisits) {
+  const visits = allVisits.filter((visit) => (visit.player ?? 0) === 0);
+  const scoring = visits.filter((visit) => visit.context === 'scoring' || visit.context === 'x01');
   const scoringDarts = scoring.reduce((sum, visit) => sum + visit.dartsThrown, 0);
   const scoringTotal = scoring.reduce((sum, visit) => sum + visit.total, 0);
 
@@ -68,4 +71,20 @@ export function computeStats(visits) {
     doubles: accuracy(darts, 'D'),
     triples: accuracy(darts, 'T')
   };
+}
+
+/**
+ * Durchschnitt und Trefferquote je Woche.
+ * @param {object[]} visits Alle Aufnahmen.
+ * @param {string} today Heutiger Tag als `YYYY-MM-DD`.
+ * @param {number} [weeks] Anzahl Wochen (die letzte ist die Woche von `today`).
+ * @returns {Array<{weekStart: string, average: number|null, hitRate: number|null}>} Wochen, älteste zuerst.
+ */
+export function weeklyStats(visits, today, weeks = 8) {
+  const current = weekStart(today);
+  return Array.from({ length: weeks }, (_, i) => {
+    const start = addDays(current, -7 * (weeks - 1 - i));
+    const { average, hitRate } = computeStats(visits.filter((visit) => weekStart(visit.day) === start));
+    return { weekStart: start, average, hitRate };
+  });
 }

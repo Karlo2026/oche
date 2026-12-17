@@ -1,5 +1,8 @@
-import { el } from '../dom.js';
-import { QUICK_SUMS, isValidVisitSum } from '../../logic/darts.js';
+import { el, icon } from '../dom.js';
+import { isValidVisitSum } from '../../logic/darts.js';
+
+const TOP_ROW = [26, 41, 45, 81, 85];
+const BACKSPACE = '<path d="M9 5h11v14H9l-6-7z"/><path d="M13 9l4 6"/><path d="M17 9l-4 6"/>';
 
 /**
  * Pad für die Summen-Eingabe.
@@ -11,10 +14,10 @@ export function sumPad({ onSubmit, onUndo, undoDisabled }) {
   let invalid = false;
 
   const display = el('div', { class: 'pad-display' });
-  const error = el('p', { class: 'pad-error danger' });
-  const okButton = el('button', { type: 'button', class: 'pad-btn primary', text: 'OK', on: { click: submit } });
+  const error = el('p', { class: 'pad-error' });
+  const okButton = el('button', { type: 'button', class: 'key ok', text: 'OK', on: { click: submit } });
 
-  /** Zeichnet Anzeige, Fehlertext und OK-Knopf neu. */
+  /** Zeichnet Anzeige, Fehlertext und OK-Taste neu. */
   function draw() {
     display.textContent = input === '' ? '0' : input;
     display.classList.toggle('muted', input === '');
@@ -43,24 +46,27 @@ export function sumPad({ onSubmit, onUndo, undoDisabled }) {
     draw();
   }
 
-  const quick = el('div', { class: 'grid grid-3' },
-    ...QUICK_SUMS.map((value) => el('button', {
-      type: 'button', class: 'pad-btn', text: String(value), on: { click: () => setInput(String(value)) }
-    })));
-
+  const quick = (value, className) => el('button', {
+    type: 'button', class: className, text: String(value), on: { click: () => setInput(String(value)) }
+  });
   const digit = (d) => el('button', {
-    type: 'button', class: 'pad-btn', text: d,
+    type: 'button', class: 'key', text: d,
     on: { click: () => { if (input.length < 3) setInput(input === '0' ? d : input + d); } }
   });
-  const keys = el('div', { class: 'grid grid-3' },
-    ...['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(digit),
-    el('button', { type: 'button', class: 'pad-btn', text: '⌫', on: { click: () => setInput(input.slice(0, -1)) } }),
-    digit('0'),
-    okButton);
+  const backspace = el('button', {
+    type: 'button', class: 'key alt', 'aria-label': 'Ziffer löschen', on: { click: () => setInput(input.slice(0, -1)) }
+  }, icon(BACKSPACE));
 
   const root = el('div', { class: 'pad' },
-    display, error, quick, keys,
-    el('button', { type: 'button', class: 'btn undo', text: 'Rückgängig', disabled: undoDisabled, on: { click: onUndo } }));
+    display, error,
+    el('button', { type: 'button', class: 'link-btn', text: 'Rückgängig', disabled: undoDisabled, on: { click: onUndo } }),
+    el('div', { class: 'keys' },
+      el('div', { class: 'keys-grid cols-5' }, ...TOP_ROW.map((value) => quick(value, 'key alt quick'))),
+      el('div', { class: 'keys-grid cols-4' },
+        digit('7'), digit('8'), digit('9'), quick(60, 'key alt'),
+        digit('4'), digit('5'), digit('6'), quick(100, 'key alt'),
+        digit('1'), digit('2'), digit('3'), quick(140, 'key alt'),
+        backspace, digit('0'), okButton, quick(180, 'key alt'))));
   draw();
   return root;
 }

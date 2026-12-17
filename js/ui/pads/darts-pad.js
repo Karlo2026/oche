@@ -37,24 +37,27 @@ export function dartsPad({ context, rest, darts, onDart, onUndo, undoDisabled })
     const multiplier = mode === 'D' ? 2 : mode === 'T' ? 3 : 1;
     const slots = [0, 1, 2].map((i) => el('div', { class: 'dart-slot', text: darts[i] ? dartText(darts[i]) : '–' }));
     const numbers = Array.from({ length: 20 }, (_, i) => i + 1).map((n) => el('button', {
-      type: 'button', class: 'pad-btn number',
+      type: 'button', class: 'key cell',
       on: { click: () => onDart({ segment: n, multiplier }) }
-    }, el('span', { text: String(n) }), mode ? el('small', { class: 'muted', text: String(n * multiplier) }) : null));
-    root.replaceChildren(
+    }, el('span', { text: String(n) }), mode ? el('small', { text: String(n * multiplier) }) : null));
+    const toggleKey = (value, label) => el('button', {
+      type: 'button', class: `key toggle${mode === value ? ' active' : ''}`, 'aria-pressed': mode === value ? 'true' : 'false',
+      text: label, on: { click: () => toggle(value) }
+    });
+    root.replaceChildren(...[
       el('div', { class: 'dart-row' }, ...slots, el('div', { class: 'dart-sum', text: String(sum) })),
       context === 'checkout' ? el('div', { class: 'muted dart-rest', text: `Rest ${rest - sum}` }) : null,
-      el('div', { class: 'toggle-row' },
-        el('button', { type: 'button', class: `pad-btn${mode === 'D' ? ' active' : ''}`, 'aria-pressed': mode === 'D' ? 'true' : 'false', text: 'Double', on: { click: () => toggle('D') } }),
-        el('button', { type: 'button', class: `pad-btn${mode === 'T' ? ' active' : ''}`, 'aria-pressed': mode === 'T' ? 'true' : 'false', text: 'Triple', on: { click: () => toggle('T') } })),
-      el('div', { class: 'grid grid-5' }, ...numbers),
-      el('div', { class: 'grid grid-3' },
-        el('button', {
-          type: 'button', class: 'pad-btn', disabled: mode === 'T',
-          on: { click: () => onDart({ segment: 25, multiplier: mode === 'D' ? 2 : 1 }) }
-        }, el('span', { text: '25' }), mode === 'D' ? el('small', { class: 'muted', text: '50' }) : null),
-        el('button', { type: 'button', class: 'pad-btn', text: 'Daneben', on: { click: () => onDart({ segment: 0, multiplier: 0 }) } }),
-        el('button', { type: 'button', class: 'pad-btn', text: 'Rückgängig', disabled: undoDisabled, on: { click: onUndo } }))
-    );
+      el('div', { class: 'keys' },
+        el('div', { class: 'keys-grid cols-2' }, toggleKey('D', 'Double'), toggleKey('T', 'Triple')),
+        el('div', { class: 'keys-grid cols-5' }, ...numbers),
+        el('div', { class: 'keys-grid cols-3' },
+          el('button', {
+            type: 'button', class: 'key cell', disabled: mode === 'T',
+            on: { click: () => onDart({ segment: 25, multiplier: mode === 'D' ? 2 : 1 }) }
+          }, el('span', { text: '25' }), mode === 'D' ? el('small', { text: '50' }) : null),
+          el('button', { type: 'button', class: 'key cell small-text', text: 'Daneben', on: { click: () => onDart({ segment: 0, multiplier: 0 }) } }),
+          el('button', { type: 'button', class: 'key cell small-text', text: 'Rückgängig', disabled: undoDisabled, on: { click: onUndo } })))
+    ].filter(Boolean));
   }
 
   draw();

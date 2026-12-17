@@ -86,3 +86,35 @@ export function segment(options, value, onChange, disabled = false) {
   }
   return root;
 }
+
+/**
+ * Erzeugt einen Pfeil nach rechts (22 × 22, Linie 2 px, eckige Enden).
+ * @returns {HTMLElement} Element mit dem Pfeil.
+ */
+export function arrow() {
+  const wrapper = document.createElement('span');
+  wrapper.className = 'icon';
+  wrapper.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="butt" stroke-linejoin="miter" aria-hidden="true"><path d="M3 11h16"/><path d="M12 4l7 7-7 7"/></svg>';
+  return wrapper;
+}
+
+/**
+ * Erzeugt den Hauptknopf (Text links, Pfeil rechts).
+ * @param {string} label Beschriftung.
+ * @param {() => void} onClick Rückruf.
+ * @returns {HTMLElement} Der Knopf.
+ */
+export function mainButton(label, onClick) {
+  return el('button', { type: 'button', class: 'main-btn', on: { click: onClick } }, el('span', { text: label }), arrow());
+}
+
+/**
+ * Erzeugt einen Nebenknopf (unterstrichener Text).
+ * @param {string} label Beschriftung.
+ * @param {() => void} onClick Rückruf.
+ * @param {boolean} [disabled] Ob der Knopf gesperrt ist.
+ * @returns {HTMLElement} Der Knopf.
+ */
+export function linkButton(label, onClick, disabled = false) {
+  return el('button', { type: 'button', class: 'link-btn', disabled, text: label, on: { click: onClick } });
+}

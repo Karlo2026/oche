@@ -230,6 +230,28 @@ function perThree(total, darts) {
   return darts === 0 ? null : (total / darts) * 3;
 }
 
+/**
+ * Gegner einer X01-Session.
+ * @param {{opponent?: string, players?: number}} params Parameter der Session.
+ * @returns {'none'|'guest'|'bot'|'dynamic'} Gegner; fehlt das Feld: `'guest'` bei `players` 2, sonst `'none'`.
+ */
+export function x01Opponent(params) {
+  if (params.opponent !== undefined) return params.opponent;
+  return params.players === 2 ? 'guest' : 'none';
+}
+
+/**
+ * Namen der Spieler einer X01-Session.
+ * @param {{opponent?: string, players?: number, botLevel?: number|null}} params Parameter der Session.
+ * @returns {string[]} Namen von Spieler 0 und 1.
+ */
+export function playerNames(params) {
+  const opponent = x01Opponent(params);
+  if (opponent === 'bot') return ['Ich', `Bot ${params.botLevel}`];
+  if (opponent === 'dynamic') return ['Ich', 'Dyn. Bot'];
+  return PLAYER_NAMES;
+}
+
 const x01 = {
   id: 'x01',
   context: 'x01',
@@ -237,13 +259,15 @@ const x01 = {
   title: () => 'X01',
   evaluate(params, visits) {
     const { start, legsToWin, players } = params;
+    const firstPlayer = params.firstPlayer ?? 0;
+    const names = playerNames(params);
     const rests = [start, start];
     const legsWon = [0, 0];
     const dartsInLeg = [0, 0];
     const totals = [0, 0];
     const dartsAll = [0, 0];
     let leg = 0;
-    let player = 0;
+    let player = firstPlayer % players;
     let winner = null;
     for (const visit of visits) {
       const p = player;
@@ -262,7 +286,7 @@ const x01 = {
         rests[1] = start;
         dartsInLeg[0] = 0;
         dartsInLeg[1] = 0;
-        player = leg % players;
+        player = (firstPlayer + leg) % players;
       } else {
         player = players === 2 ? 1 - p : 0;
       }
@@ -272,7 +296,7 @@ const x01 = {
     const board = { start, legsToWin, players, leg, legsWon: [...legsWon], rests: [...rests], dartsInLeg: [...dartsInLeg], averages };
     const progressText = players === 1
       ? `Leg ${leg + 1} · Rest ${rests[player]} · ${dartsInLeg[player]} Darts`
-      : `Leg ${leg + 1} · ${PLAYER_NAMES[player]} wirft`;
+      : `Leg ${leg + 1} · ${names[player]} wirft`;
     const base = { done, progressText, rest: done ? null : rests[player], player, board };
     if (!done) return status(base);
     const darts = dartsAll[0] + dartsAll[1];

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MODES, createRandomRests } from '../js/logic/modes.js';
+import { MODES, createRandomRests, playerNames, x01Opponent } from '../js/logic/modes.js';
 import { BOGEY_THREE_DARTS } from '../js/logic/darts.js';
 
 /** Aufnahme mit Pfeilen im Modus „hits“ aus einer Liste von Treffer-Werten. */
@@ -268,4 +268,23 @@ test("bobs: Aufnahme mit 2 Darts zählt noch nicht als Runde", () => {
   assert.equal(status.board.round, 2);
   assert.equal(status.board.score, 29);
   assert.equal(status.progressText, 'Ziel: Doppel 2 · Stand 29 · Runde 2 von 21');
+});
+
+test('x01Opponent: Standard aus players, sonst das Feld', () => {
+  assert.equal(x01Opponent({ players: 2 }), 'guest');
+  assert.equal(x01Opponent({ players: 1 }), 'none');
+  assert.equal(x01Opponent({ players: 2, opponent: 'bot' }), 'bot');
+});
+
+test('playerNames: Bot, dynamischer Bot und Gast', () => {
+  assert.deepEqual(playerNames({ opponent: 'bot', botLevel: 7, players: 2 }), ['Ich', 'Bot 7']);
+  assert.deepEqual(playerNames({ opponent: 'dynamic', players: 2 }), ['Ich', 'Dyn. Bot']);
+  assert.deepEqual(playerNames({ players: 2 }), ['Ich', 'Gast']);
+});
+
+test('x01 mit firstPlayer 1: Spieler 1 beginnt Leg 1, Spieler 0 Leg 2', () => {
+  const params = { start: 501, legsToWin: 2, players: 2, firstPlayer: 1 };
+  assert.equal(MODES.x01.evaluate(params, []).player, 1);
+  const after = MODES.x01.evaluate(params, [x01Visit(501, { checkout: true })]);
+  assert.equal(after.player, 0);
 });

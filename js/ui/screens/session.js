@@ -1,5 +1,4 @@
-import { el } from '../dom.js';
-import { segment } from '../dom.js';
+import { el, segment } from '../dom.js';
 import { openSheet } from '../sheet.js';
 import { sumPad } from '../pads/sum-pad.js';
 import { dartsPad } from '../pads/darts-pad.js';

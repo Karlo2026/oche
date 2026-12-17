@@ -1,5 +1,14 @@
 import { el, clear, icon } from './ui/dom.js';
 import { placeholderScreen } from './ui/screens/placeholder.js';
+import { homeScreen } from './ui/screens/home.js';
+import { gamesScreen } from './ui/screens/games.js';
+import { statsScreen } from './ui/screens/stats.js';
+import { sessionScreen, createSession } from './ui/screens/session.js';
+import { resultScreen } from './ui/screens/result.js';
+import { openSettings } from './ui/screens/settings.js';
+import { getAllSessions, getAllVisits, getVisitsBySession, openDb, putSession } from './data/db.js';
+import { applyTheme, loadSettings, saveSettings } from './data/settings.js';
+import { dayKey } from './logic/dates.js';
 
 const TABS = [
   { route: 'home', label: 'Home', shapes: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>' },
@@ -11,22 +20,62 @@ const TABS = [
 
 const appRoot = document.getElementById('app');
 const tabbar = document.getElementById('tabbar');
+const settings = loadSettings();
 
-/** Zustand im Speicher: laufende bzw. zuletzt beendete Session. */
-export const state = { session: null, finished: null };
+/** Zustand im Speicher: laufende bzw. zuletzt beendete Session und Ursprungs-Tab. */
+const state = { session: null, finished: null, origin: 'home' };
+let renderToken = 0;
+
+/**
+ * Startet eine neue Session und wechselt in den Session-Bildschirm.
+ * @param {{kind: string, mode: string, level: string|null, params: object}} spec Art, Modus, Stufe und Parameter.
+ * @returns {Promise<void>}
+ */
+async function startSession(spec) {
+  state.origin = spec.kind === 'daily' ? 'home' : 'spiele';
+  state.session = await createSession(spec);
+  state.finished = null;
+  location.hash = '#/session';
+}
 
 /**
  * Baut den Bildschirm zu einer Route.
  * @param {string} route Route ohne `#/`.
- * @returns {HTMLElement|null} Der Bildschirm oder null, wenn die Route unbekannt ist.
+ * @returns {Promise<HTMLElement|null>} Der Bildschirm oder null, wenn die Route nicht angezeigt werden kann.
  */
-function buildScreen(route) {
+async function buildScreen(route) {
   switch (route) {
-    case 'home': return placeholderScreen('Home');
+    case 'home': {
+      const [sessions, visits] = await Promise.all([getAllSessions(), getAllVisits()]);
+      return homeScreen({
+        settings, sessions, visits, today: dayKey(new Date()),
+        onLevel: (level) => { settings.dailyLevel = level; saveSettings(settings); render(); },
+        onStart: startSession,
+        onSettings: () => openSettings(settings)
+      });
+    }
     case 'pfad': return placeholderScreen('Pfad');
     case 'missionen': return placeholderScreen('Missionen');
-    case 'statistik': return placeholderScreen('Statistik');
-    case 'spiele': return placeholderScreen('Spiele');
+    case 'statistik': return statsScreen({ visits: await getAllVisits() });
+    case 'spiele': return gamesScreen({ onStart: startSession });
+    case 'session':
+      if (!state.session) return null;
+      return sessionScreen({
+        session: state.session,
+        settings,
+        onDone: (session, status) => {
+          state.finished = { session, status };
+          state.session = null;
+          location.hash = '#/ergebnis';
+        },
+        onCancel: () => {
+          state.session = null;
+          location.hash = `#/${state.origin}`;
+        }
+      });
+    case 'ergebnis':
+      if (!state.finished) return null;
+      return resultScreen({ ...state.finished, onDone: () => { location.hash = `#/${state.origin}`; } });
     default: return null;
   }
 }
@@ -51,20 +100,52 @@ function renderTabs(active) {
 
 /**
  * Wertet den Hash aus und zeigt den passenden Bildschirm.
- * @returns {void}
+ * @returns {Promise<void>}
  */
-function render() {
+async function render() {
+  const token = ++renderToken;
   const route = location.hash.replace(/^#\//, '');
-  const screen = buildScreen(route);
+  const screen = await buildScreen(route);
+  if (token !== renderToken) return;
   if (!screen) {
     location.replace('#/home');
     return;
   }
-  document.body.classList.remove('no-tabs');
+  const full = route === 'session' || route === 'ergebnis';
+  document.body.classList.toggle('no-tabs', full);
   renderTabs(route);
   clear(appRoot);
   appRoot.append(screen);
 }
 
-window.addEventListener('hashchange', render);
-render();
+/**
+ * Beendet Sessions, die beim letzten Mal nicht abgeschlossen wurden.
+ * @returns {Promise<void>}
+ */
+async function closeInterruptedSessions() {
+  for (const session of await getAllSessions()) {
+    if (session.endedAt !== null) continue;
+    const visits = await getVisitsBySession(session.id);
+    const last = visits[visits.length - 1];
+    await putSession({ ...session, endedAt: last ? last.createdAt : session.startedAt, completed: false, result: null });
+  }
+}
+
+/**
+ * Startet die App.
+ * @returns {Promise<void>}
+ */
+async function start() {
+  applyTheme(settings.theme);
+  try {
+    await openDb();
+  } catch {
+    appRoot.textContent = 'Speicher nicht verfügbar. Bitte den privaten Modus beenden.';
+    return;
+  }
+  await closeInterruptedSessions();
+  window.addEventListener('hashchange', render);
+  await render();
+}
+
+start();

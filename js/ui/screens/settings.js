@@ -45,7 +45,7 @@ export async function openSettings(settings) {
     el('div', { class: 'btn-row' },
       secondButton('Daten sichern', () => exportBackup(), { small: true }),
       secondButton('Daten laden', async () => { if (await importBackup()) location.reload(); }, { small: true })),
-    el('p', { class: 'muted', text: 'Version 2.0.0' }));
+    el('p', { class: 'muted', text: 'Version 3.0.0' }));
   content.lastChild.style.fontSize = '13px';
   await openSheet({ title: 'Einstellungen', content, buttons: [{ label: 'Schließen', value: true, style: 'primary' }] });
 }

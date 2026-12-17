@@ -1,4 +1,4 @@
-const CACHE_NAME = 'oche-2.0.0';
+const CACHE_NAME = 'oche-3.0.0';
 const APP_SHELL = [
   './',
   './index.html',
@@ -14,6 +14,7 @@ const APP_SHELL = [
   './js/data/backup.js',
   './js/data/db.js',
   './js/data/settings.js',
+  './js/logic/bot.js',
   './js/logic/daily.js',
   './js/logic/darts.js',
   './js/logic/dates.js',

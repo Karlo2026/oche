@@ -4,6 +4,10 @@ Dart-Trainings-App für das echte Board (PWA). Eingabe per Hand, läuft offline,
 
 Adresse: https://karlo2026.github.io/oche/
 
+## Bots
+
+X01 hat 12 Bot-Stufen und einen dynamischen Bot. Der Bot streut normalverteilt um sein Ziel. Die Stärke des dynamischen Bots wird vor jedem Spiel für eine Gewinnchance von 50 % berechnet. Siehe `docs/auftrag-3.md`.
+
 ## Befehle
 
 - `npm test` – führt die Tests der reinen Logik aus (Node 20 oder neuer).

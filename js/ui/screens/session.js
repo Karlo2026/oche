@@ -452,7 +452,7 @@ export function sessionScreen({ session, settings, onDone, onCancel }) {
     const name = session.kind === 'game' ? GAME_NAMES[session.mode] : session.kind === 'level' ? `Level ${session.params.level}` : CATEGORY_LABELS[session.mode];
     const area = content(status);
     const last = lastChips(status);
-    root.replaceChildren(
+    root.replaceChildren(...[
       el('header', { class: 'session-head' },
         el('button', { type: 'button', class: 'back-btn', on: { click: cancel } }, icon(ICONS.back), 'Abbrechen'),
         el('div', { class: 'session-title', text: name }),
@@ -472,8 +472,7 @@ export function sessionScreen({ session, settings, onDone, onCancel }) {
           last)
         : null,
       inputMode === 'sum' ? sumField() : null,
-      pad);
-    area.scrollTop = area.scrollHeight;
+      pad].filter(Boolean));
   }
 
   draw();

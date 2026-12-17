@@ -5,20 +5,20 @@ Ausbaustufe 1 ist gebaut und abgenommen. Dieser Auftrag baut darauf auf und ist 
 ## 0. Arbeitsregeln (zuerst lesen, gelten immer)
 
 1. Lies `docs/auftrag.md` (Stufe 1) und diese Datei vollständig, bevor du etwas änderst. Alles aus Stufe 1 gilt weiter, außer wo diese Datei es ausdrücklich ändert. Bei einem Widerspruch gilt diese Datei.
-2. Halte dich wörtlich an Dateinamen, Funktionsnamen, Werte, Regeln und UI-Texte. UI-Texte stehen in „Anführungszeichen“ und werden exakt so übernommen (ohne die Anführungszeichen).
+2. Halte dich wörtlich an Dateinamen, Funktionsnamen, Werte, Farben, Regeln und UI-Texte. UI-Texte stehen in „Anführungszeichen“ und werden exakt so übernommen (ohne die Anführungszeichen).
 3. Füge nichts hinzu, was hier nicht verlangt ist: keine Bibliotheken, keine Frameworks, kein Build-Schritt, keine zusätzlichen Funktionen, keine Animationen, keine Emojis.
 4. Ist etwas unklar, fehlt etwas, weicht ein Dateiname ab oder widerspricht sich etwas: halte an und frag nach. Rate nicht.
 5. Bestehende Funktionen aus Stufe 1 bleiben erhalten. Alle Tests aus Stufe 1 bleiben grün; ein bestehender Test wird nur geändert, wo diese Datei eine Regel ändert, und dann steht das beim Schritt.
 6. Arbeite die Schritte in Abschnitt 11 in genau dieser Reihenfolge ab. Nach jedem Schritt: `npm test`, Fehler beheben, committen (Commit-Text steht beim Schritt), `git push`.
 7. Code-Stil wie in Stufe 1: Bezeichner Englisch, Kommentare und UI-Texte Deutsch, JSDoc für jede exportierte Funktion, kleine Module mit einer Aufgabe, keine doppelte Logik, kein toter Code.
 8. Module unter `js/logic/` bleiben reine Funktionen ohne Zugriff auf `window`, `document`, `localStorage`, `indexedDB` oder die aktuelle Uhrzeit.
-9. Kopiere `auftrag-2.md` unverändert nach `docs/auftrag-2.md`, falls sie dort noch nicht liegt.
+9. Kopiere diese Datei unverändert nach `docs/auftrag-2.md`, falls sie dort noch nicht liegt.
 10. Am Ende gehst du die Abnahme-Checkliste (Abschnitt 12) Punkt für Punkt durch und meldest je Punkt „erfüllt“ oder „nicht erfüllt“ mit Begründung.
 
 ## 1. Umfang
 
 **Ausbaustufe 2 enthält genau:**
-- A. neues Design „Spielbericht“ für die ganze App (Abschnitt 3)
+- A. neues Design „Scheibe“ für die ganze App mit fünf wählbaren Farbschemata, Standard „Papier“ (Abschnitt 3)
 - B. Statistik-Verlauf der letzten 8 Wochen (Abschnitt 4)
 - C. Level-Pfad mit 500 Leveln in 11 Kapiteln (Abschnitt 5)
 - D. Spiele X01, Cricket und Bob's 27 (Abschnitt 6)
@@ -32,13 +32,21 @@ Ausbaustufe 1 ist gebaut und abgenommen. Dieser Auftrag baut darauf auf und ist 
 - Version überall auf `2.0.0`: `package.json`, `CACHE_NAME = 'oche-2.0.0'` in `sw.js`, Text „Version 2.0.0“ in den Einstellungen.
 - Alle neuen Dateien (auch die Schriftdateien) kommen in `APP_SHELL`.
 
-### 2.2 Datenformen (Erweiterungen, keine neue Datenbank-Version)
+### 2.2 Einstellungen
+- Neuer Wert `colorScheme`, erlaubt `'papier'`, `'lavendel'`, `'kreide'`, `'ozean'`, `'tafel'`. Standardwerte jetzt: `{ theme: 'system', dailyLevel: 'beginner', inputMode: 'sum', colorScheme: 'papier' }`. Ein fehlender oder ungültiger Wert wird wie in Stufe 1 durch den Standard ersetzt.
+- `main.js` setzt beim Start und bei jeder Änderung das Attribut `data-scheme` am `<html>` auf `colorScheme`. `data-theme` funktioniert weiter wie in Stufe 1.
+- Die beiden `theme-color`-Metas aus Stufe 1 werden durch ein einziges `<meta name="theme-color">` ohne `media` ersetzt. `main.js` setzt dessen `content` auf den berechneten Wert von `--bg` (`getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()`):
+  - beim Start
+  - nach jeder Änderung von Farbschema oder Darstellung
+  - bei einer Änderung von `prefers-color-scheme`
+
+### 2.3 Datenformen (Erweiterungen, keine neue Datenbank-Version)
 Die IndexedDB bleibt Version 1. Neue Felder sind optional; fehlt ein Feld in alten Daten, gilt der Standardwert.
 
 **Session**
 - `kind`: zusätzlich `'level'`.
 - `mode`: zusätzlich `'x01'`, `'cricket'`, `'bobs'`.
-- Bei `kind: 'level'` enthält `params` zusätzlich `level` (1 bis 500); `level` (das Feld der Session) bleibt `null`.
+- Bei `kind: 'level'` enthält `params` zusätzlich `level` (1 bis 500); das Feld `level` der Session bleibt `null`.
 
 **Aufnahme (Visit)**
 - `context`: zusätzlich `'x01'` und `'cricket'`.
@@ -48,135 +56,354 @@ Die IndexedDB bleibt Version 1. Neue Felder sind optional; fehlt ein Feld in alt
 
 Konstante in `js/logic/modes.js`: `export const PLAYER_NAMES = ['Ich', 'Gast'];`
 
-### 2.3 Statistik und Serie nur für „Ich“
+### 2.4 Statistik und Serie nur für „Ich“
 - `computeStats(visits)` und `trainingDays(visits)` werten nur Aufnahmen mit `(visit.player ?? 0) === 0` aus.
 - `average` nutzt Aufnahmen mit `context` `'scoring'` **oder** `'x01'` (bisher nur `'scoring'`). Den Test aus Stufe 1 entsprechend erweitern.
 - Alle übrigen Regeln aus Stufe 1, Abschnitt 5.8, bleiben.
 
-### 2.4 Checkout-Dialog bei Summen-Eingabe
-Im Dialog „Ausgecheckt! Mit wie vielen Darts?“ kommt ein vierter Knopf hinzu: „Kein Doppel, Bust“ (Stil `secondary`). Er speichert die Aufnahme als Bust (`bust: true`, `total: 0`, `checkout: false`, `dartsThrown: 3`) und stellt danach die Doppel-Frage mit „0“ bis „3“, wenn die Aufnahme ein Checkout-Versuch ist. Das gilt für Kontext `checkout` und `x01`.
+### 2.5 Checkout-Dialog bei Summen-Eingabe
+Im Dialog „Ausgecheckt! Mit wie vielen Darts?“ kommt ein vierter Knopf hinzu: „Kein Doppel, Bust“ (Stil `secondary`). Er speichert die Aufnahme als Bust (`bust: true`, `total: 0`, `checkout: false`, `dartsThrown: 3`). Danach kommt die Doppel-Frage mit „0“ bis „3“, wenn die Aufnahme ein Checkout-Versuch ist. Das gilt für Kontext `checkout` und `x01`.
 
-## 3. Design „Spielbericht“
+## 3. Design „Scheibe“
 
-Die App sieht aus wie ein gedrucktes Wurfprotokoll: weißes Papier, schwarze Linien, eine Signalfarbe (Dartrot), schmale Schrift für große Zahlen, Schreibmaschinenschrift für Tabellen. Keine Karten mit Schatten, keine Pillenformen, keine Icons in der Tab-Leiste.
+Freundlich und rund: weiche Flächen statt Rahmen, Kapselknöpfe, eine runde Schrift, die Serie als Ring aus 20 Segmenten wie der Doppelring einer Dartscheibe. Die Farben kommen vollständig aus dem gewählten Farbschema.
 
-### 3.1 Schriften (lokal, für den Offline-Betrieb)
-Lade die Dateien einmalig mit `npm pack` aus diesen Paketen, entpacke sie außerhalb des Repos und kopiere genau diese Dateien nach `fonts/`. Die Pakete kommen nicht in `package.json`.
+### 3.1 Schrift (lokal, für den Offline-Betrieb)
+Lade die Dateien einmalig mit `npm pack @fontsource/nunito`, entpacke das Paket außerhalb des Repos und kopiere genau diese Dateien. Das Paket kommt nicht in `package.json`.
 
-| Paket | Datei im Paket | Ziel |
-| --- | --- | --- |
-| `@fontsource/archivo` | `files/archivo-latin-400-normal.woff2` | `fonts/archivo-400.woff2` |
-| `@fontsource/archivo` | `files/archivo-latin-600-normal.woff2` | `fonts/archivo-600.woff2` |
-| `@fontsource/archivo` | `files/archivo-latin-800-normal.woff2` | `fonts/archivo-800.woff2` |
-| `@fontsource/archivo-narrow` | `files/archivo-narrow-latin-700-normal.woff2` | `fonts/archivo-narrow-700.woff2` |
-| `@fontsource/ibm-plex-mono` | `files/ibm-plex-mono-latin-400-normal.woff2` | `fonts/plex-mono-400.woff2` |
-| `@fontsource/ibm-plex-mono` | `files/ibm-plex-mono-latin-600-normal.woff2` | `fonts/plex-mono-600.woff2` |
+| Datei im Paket | Ziel |
+| --- | --- |
+| `files/nunito-latin-600-normal.woff2` | `fonts/nunito-600.woff2` |
+| `files/nunito-latin-700-normal.woff2` | `fonts/nunito-700.woff2` |
+| `files/nunito-latin-800-normal.woff2` | `fonts/nunito-800.woff2` |
+| `files/nunito-latin-900-normal.woff2` | `fonts/nunito-900.woff2` |
 
-Lege die Lizenztexte der drei Pakete als `fonts/LICENSE-archivo.txt`, `fonts/LICENSE-archivo-narrow.txt` und `fonts/LICENSE-plex-mono.txt` dazu. Fehlt eine Datei unter diesem Namen: anhalten und fragen.
+Lege den Lizenztext des Pakets als `fonts/LICENSE-nunito.txt` dazu. Fehlt eine Datei unter diesem Namen: anhalten und fragen.
 
-In `css/app.css` per `@font-face` mit `font-display: swap` einbinden. Familiennamen: `"Archivo"` (400, 600, 800), `"Archivo Narrow"` (700), `"IBM Plex Mono"` (400, 600).
+In `css/app.css` per `@font-face` mit `font-display: swap` als Familie `"Nunito"` einbinden. Grundschrift der ganzen App: `font-family: "Nunito", system-ui, sans-serif;` mit `font-variant-numeric: tabular-nums`.
 
-CSS-Variablen:
+### 3.2 Farbschemata
+Die Farbtabelle aus Stufe 1, Abschnitt 8.1, entfällt. Alle Farben kommen aus diesen Variablen, übernommen **exakt** als dieser CSS-Block in `css/app.css`. Alle Text-Farbpaare darin haben einen Kontrast von mindestens 4,5 : 1 (vorab geprüft).
 
 ```css
---font-text: "Archivo", system-ui, sans-serif;
---font-narrow: "Archivo Narrow", "Archivo", system-ui, sans-serif;
---font-mono: "IBM Plex Mono", ui-monospace, monospace;
+:root[data-scheme="papier"] {
+  --bg: #F4F1EA;
+  --surface: #FFFFFF;
+  --soft: #E9E4D8;
+  --text: #1E1D1B;
+  --muted: #65615A;
+  --line: #DDD7CB;
+  --track: #DDD7CB;
+  --accent: #2F6B4F;
+  --on-accent: #FFFFFF;
+  --accent-ink: #2F6B4F;
+  --danger: #B3362B;
+}
+:root[data-scheme="papier"][data-theme="dark"] {
+  --bg: #161514;
+  --surface: #22201E;
+  --soft: #2C2926;
+  --text: #F1EEE8;
+  --muted: #A39E94;
+  --line: #34312D;
+  --track: #3A3631;
+  --accent: #5FA37F;
+  --on-accent: #161514;
+  --accent-ink: #7FBF9C;
+  --danger: #F07563;
+}
+:root[data-scheme="lavendel"] {
+  --bg: #E0C8FE;
+  --surface: #F3E8FF;
+  --soft: #D5B2FF;
+  --text: #261736;
+  --muted: #4A3560;
+  --line: #C7A6F2;
+  --track: #C7A6F2;
+  --accent: #5D258B;
+  --on-accent: #FFFFFF;
+  --accent-ink: #5D258B;
+  --danger: #8E0F24;
+}
+:root[data-scheme="lavendel"][data-theme="dark"] {
+  --bg: #1E1428;
+  --surface: #2E1C41;
+  --soft: #3F2956;
+  --text: #F5EEFF;
+  --muted: #C9B5E0;
+  --line: #4A3560;
+  --track: #4A3560;
+  --accent: #D7B6FF;
+  --on-accent: #1E1428;
+  --accent-ink: #D7B6FF;
+  --danger: #FF7A8A;
+}
+:root[data-scheme="kreide"] {
+  --bg: #FFFFFF;
+  --surface: #F4F3F0;
+  --soft: #EDECE8;
+  --text: #141414;
+  --muted: #5F5F5F;
+  --line: #D9D9D9;
+  --track: #E0DEDA;
+  --accent: #C8102E;
+  --on-accent: #FFFFFF;
+  --accent-ink: #C8102E;
+  --danger: #C8102E;
+}
+:root[data-scheme="kreide"][data-theme="dark"] {
+  --bg: #121212;
+  --surface: #1E1E1E;
+  --soft: #262626;
+  --text: #F1F0EC;
+  --muted: #A3A3A3;
+  --line: #333333;
+  --track: #3A3A3A;
+  --accent: #FF5A69;
+  --on-accent: #121212;
+  --accent-ink: #FF6B78;
+  --danger: #FF6B78;
+}
+:root[data-scheme="ozean"] {
+  --bg: #F2F5F9;
+  --surface: #FFFFFF;
+  --soft: #E3EAF3;
+  --text: #14202E;
+  --muted: #556274;
+  --line: #D3DCE7;
+  --track: #D3DCE7;
+  --accent: #2457C5;
+  --on-accent: #FFFFFF;
+  --accent-ink: #2457C5;
+  --danger: #B3261E;
+}
+:root[data-scheme="ozean"][data-theme="dark"] {
+  --bg: #0F1620;
+  --surface: #18212D;
+  --soft: #22303F;
+  --text: #EEF2F7;
+  --muted: #9AA7B8;
+  --line: #2A3646;
+  --track: #2E3B4C;
+  --accent: #7FA6FF;
+  --on-accent: #0F1620;
+  --accent-ink: #8FB2FF;
+  --danger: #FF7A70;
+}
+:root[data-scheme="tafel"] {
+  --bg: #F7F5EE;
+  --surface: #FFFFFF;
+  --soft: #ECE8DC;
+  --text: #1A1814;
+  --muted: #5C574D;
+  --line: #DCD6C8;
+  --track: #DCD6C8;
+  --accent: #1A1814;
+  --on-accent: #F2B705;
+  --accent-ink: #7A5C00;
+  --danger: #B3362B;
+}
+:root[data-scheme="tafel"][data-theme="dark"] {
+  --bg: #0F0F0F;
+  --surface: #1E1E1E;
+  --soft: #262626;
+  --text: #F2F0EA;
+  --muted: #A19E97;
+  --line: #2E2E2E;
+  --track: #333333;
+  --accent: #F2B705;
+  --on-accent: #0F0F0F;
+  --accent-ink: #F2B705;
+  --danger: #FF6B6B;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-scheme="papier"]:not([data-theme]) {
+    --bg: #161514;
+    --surface: #22201E;
+    --soft: #2C2926;
+    --text: #F1EEE8;
+    --muted: #A39E94;
+    --line: #34312D;
+    --track: #3A3631;
+    --accent: #5FA37F;
+    --on-accent: #161514;
+    --accent-ink: #7FBF9C;
+    --danger: #F07563;
+  }
+  :root[data-scheme="lavendel"]:not([data-theme]) {
+    --bg: #1E1428;
+    --surface: #2E1C41;
+    --soft: #3F2956;
+    --text: #F5EEFF;
+    --muted: #C9B5E0;
+    --line: #4A3560;
+    --track: #4A3560;
+    --accent: #D7B6FF;
+    --on-accent: #1E1428;
+    --accent-ink: #D7B6FF;
+    --danger: #FF7A8A;
+  }
+  :root[data-scheme="kreide"]:not([data-theme]) {
+    --bg: #121212;
+    --surface: #1E1E1E;
+    --soft: #262626;
+    --text: #F1F0EC;
+    --muted: #A3A3A3;
+    --line: #333333;
+    --track: #3A3A3A;
+    --accent: #FF5A69;
+    --on-accent: #121212;
+    --accent-ink: #FF6B78;
+    --danger: #FF6B78;
+  }
+  :root[data-scheme="ozean"]:not([data-theme]) {
+    --bg: #0F1620;
+    --surface: #18212D;
+    --soft: #22303F;
+    --text: #EEF2F7;
+    --muted: #9AA7B8;
+    --line: #2A3646;
+    --track: #2E3B4C;
+    --accent: #7FA6FF;
+    --on-accent: #0F1620;
+    --accent-ink: #8FB2FF;
+    --danger: #FF7A70;
+  }
+  :root[data-scheme="tafel"]:not([data-theme]) {
+    --bg: #0F0F0F;
+    --surface: #1E1E1E;
+    --soft: #262626;
+    --text: #F2F0EA;
+    --muted: #A19E97;
+    --line: #2E2E2E;
+    --track: #333333;
+    --accent: #F2B705;
+    --on-accent: #0F0F0F;
+    --accent-ink: #F2B705;
+    --danger: #FF6B6B;
+  }
+}
 ```
 
-### 3.2 Farben (ersetzen die Tabelle aus Stufe 1, Abschnitt 8.1)
+Bedeutung der Variablen:
 
-| Variable | Hell | Dunkel | Verwendung |
-| --- | --- | --- | --- |
-| `--bg` | `#FFFFFF` | `#121212` | Seitenfläche |
-| `--text` | `#141414` | `#F1F0EC` | Schrift, dicke Linien, Hauptknopf |
-| `--muted` | `#6E6E6E` | `#A3A3A3` | Nebentexte |
-| `--faint` | `#8A8A8A` | `#7A7A7A` | zukünftige Tage, gesperrte Level |
-| `--line` | `#D9D9D9` | `#333333` | Haarlinien |
-| `--key` | `#EDECE8` | `#262626` | Tasten, markierte Tabellenzeile |
-| `--key-alt` | `#D9D8D3` | `#363636` | Schnelltasten, Löschtaste |
-| `--accent` | `#C8102E` | `#FF5A69` | Signalfarbe |
-| `--on-accent` | `#FFFFFF` | `#121212` | Schrift auf Signalfarbe |
-| `--on-text` | `#FFFFFF` | `#121212` | Schrift auf `--text`-Fläche |
+| Variable | Verwendung |
+| --- | --- |
+| `--bg` | Seitenfläche, Tab-Leiste |
+| `--surface` | Tasten, Kacheln, Listenzeilen, Eingabefelder |
+| `--soft` | Flächen (Panels), Spur der Optionswahl, runde Symbolknöpfe |
+| `--text` | Schrift, Rahmen von Zweitknöpfen, gewählte Option |
+| `--muted` | Nebentexte |
+| `--line` | gestrichelte leere Felder, Haarlinien |
+| `--track` | leere Ringsegmente, Hintergrund von Balken |
+| `--accent` | Fläche des Hauptknopfs und von „OK“, „Treffer“, aktiven Umschaltern |
+| `--on-accent` | Schrift auf `--accent` |
+| `--accent-ink` | Akzentfarbe für Schrift, Linien, Ringsegmente, Rahmen |
+| `--danger` | Fehlertexte, Knopfstil `danger` |
 
-Die Variablen `--surface` und `--danger` aus Stufe 1 entfallen; Fehlertexte nutzen `--accent`. Die Darstellung Hell, Dunkel und System funktioniert wie in Stufe 1.
+Die Variablen `--surface`, `--text`, `--muted`, `--line`, `--accent`, `--on-accent`, `--danger` aus Stufe 1 behalten ihren Namen; die Werte kommen nur noch aus dem Block oben.
+
+Namen der Farbschemata in der Oberfläche: `papier` „Papier“, `lavendel` „Lavendel“, `kreide` „Kreide“, `ozean` „Ozean“, `tafel` „Tafel“.
 
 ### 3.3 Grundregeln
-- Keine Karten: Abschnitte werden durch eine Linie von 2 px in `--text` getrennt, Zeilen durch Haarlinien von 1 px in `--line`.
-- Eckenradius: Knöpfe und Felder 2 px, Tasten 0 px. Keine Schatten, keine Verläufe.
-- Schriftgrößen nur: 11, 13, 15, 17, 20, 24, 30, 48, 150 px.
-  - Große Zahlen und Titel: `--font-narrow`, Gewicht 700.
-  - Fließtext und Beschriftungen: `--font-text`, 400 oder 600; Überschriften im Text 800.
-  - Zahlen in Tabellen, Datumsangaben und Meta-Zeilen: `--font-mono`, 400 oder 600.
-- Seitenränder 20 px (plus `env(safe-area-inset-*)`); Tastenblöcke laufen von Rand zu Rand.
-- `--accent` erscheint nur: als Unterstrich der gewählten Option, als Balken über dem aktiven Tab, auf der Taste „OK“, für „Heute offen“, als Durchstreich-Markierung und für die laufende Eingabe in einer Tabelle.
-- **Hauptknopf:** Fläche `--text`, Schrift `--on-text` 17 px 600, Höhe 56 px, volle Breite, Text links, rechts ein Pfeil (inline SVG, 22 × 22, Linie 2 px, eckige Enden).
-- **Nebenknopf:** ohne Fläche, Schrift `--text` 15 px 600, unterstrichen mit 3 px Abstand, mindestens 44 px hoch.
-- **Optionswahl (ersetzt alle Segment-Schalter):** Textknöpfe nebeneinander mit 16 px Abstand, 44 px hoch, Schrift 15 px. Gewählt: `--text`, 700, Unterstrich 3 px `--accent`. Nicht gewählt: `--muted`, 400.
-- **Durchstreich-Markierung:** eine Linie von links unten nach rechts oben, 2 px, `--accent`, in einem 24 × 24-Feld mittig über der Zahl (umgesetzt als `linear-gradient` mit harten Übergängen, `background-size: 24px 24px`, mittig, ohne Wiederholung).
-- **Kopfzeile jeder Seite:** links Titel bzw. „Abbrechen“ (mit Pfeil nach links), rechts Zusatz; darunter Linie 2 px.
+- **Schrift:**
+  - Größen nur 11, 12, 13, 15, 17, 20, 24, 28, 30, 44, 48 und 76 px.
+  - Gewichte nur 600, 700, 800 und 900.
+  - Titel 900, Beschriftungen 700 oder 800, Nebentexte 600.
+- **Eckenradius:** Flächen 20 px, Tasten, Kacheln und Listenzeilen 16 px, Knöpfe, Optionswahl, Chips und Umschalter als Kapsel (`border-radius: 999px`). Keine Schatten, keine Verläufe, keine Emojis.
+- **Abstände:** Seitenrand 20 px (plus `env(safe-area-inset-*)`), Abstand zwischen Blöcken 16 px, Innenabstand von Flächen 18 px.
+- **Fläche:** Hintergrund `--soft`, kein Rahmen.
+- **Hauptknopf:** Kapsel, 52 px hoch, volle Breite, Fläche `--accent`, Schrift `--on-accent` 17 px 800, Text mittig.
+- **Zweitknopf:** wie Hauptknopf, aber ohne Fläche, Rahmen 2 px `--text`, Schrift `--text`.
+- **Kleine Knöpfe:** Haupt- und Zweitknopf gibt es auch 40 px hoch mit 16 px Innenabstand seitlich, Schrift 15 px 800.
+- **Optionswahl (alle Segment-Schalter):** Spur `--soft` mit 3 px Innenabstand und 3 px Abstand zwischen den Optionen, Optionen gleich breit und 38 px hoch, Schrift 15 px. Gewählt: Fläche `--text`, Schrift `--bg` 800. Nicht gewählt: ohne Fläche, Schrift `--muted` 700.
+- **Stufenwahl auf Home (Chips):** Kapseln 36 px hoch, 9 px Innenabstand seitlich, Schrift 13 px, 6 px Abstand, Umbruch erlaubt. Gewählt: Fläche `--text`, Schrift `--bg` 800. Nicht gewählt: Fläche `--bg`, Schrift `--muted` 700.
+- **Icons:** Inline-SVG, 24 × 24, Linie 2 px, runde Enden, `stroke="currentColor"`, keine Füllung.
+- **Zeichen „erledigt“:** Kreis 20 px mit Fläche `--accent-ink`, darin ein Haken mit Linie 2,4 px in `--bg`.
+- **Zeichen „offen“:** Kreis 20 px ohne Fläche, Rand 2 px `--muted`.
 
 ### 3.4 Tab-Leiste
-Fünf reine Textbeschriftungen ohne Icons: „Home“, „Pfad“, „Missionen“, „Statistik“, „Spiele“. Oben eine Linie 2 px `--text`. Schrift 13 px; aktiv: `--text`, 700, darüber ein Balken 3 px `--accent` über die Breite des Eintrags; sonst `--muted`, 400. Höhe 52 px plus sicherer Bereich.
+Fläche `--bg`, fünf Einträge „Home“, „Pfad“, „Missionen“, „Statistik“, „Spiele“ mit den Icons aus Stufe 1 (22 px) über der Beschriftung (11 px). Aktiv: Icon in einer Kapsel 56 × 30 mit Fläche `--soft`, Beschriftung `--text` 800. Sonst: `--muted` 700. Mindestens 44 px hoch, darunter der sichere Bereich.
 
 ### 3.5 Home
+Von oben nach unten, Home darf scrollen:
 
-Von oben nach unten:
-1. **Kopfzeile:** links „Oche“ (`--font-narrow` 24 px), rechts Datum `Do 17.12.` (Wochentag zweibuchstabig, Tag und Monat zweistellig; `--font-mono` 13 px `--muted`) und Nebenknopf „Einstellungen“ (öffnet das Einstellungsblatt).
-2. **Serie:** Raster mit zwei Spalten (`auto` und Rest, Abstand 18 px, unten bündig).
-   - Links `currentStreak` in `--font-narrow` 150 px, Zeilenhöhe 0,8.
-   - Rechts untereinander, jeweils mit Haarlinie darüber: „Tage in Folge“ (17 px 600), Zeile „Rekord“ mit `longestStreak` rechtsbündig in Mono, Zeile „Gesamt“ mit `trainingDays` rechtsbündig in Mono, Statuszeile.
-   - Statuszeile: „Heute erledigt“ in `--text` 600 mit einem 10 × 10-Quadrat in `--text` davor, wenn `isDailyDoneToday`, sonst „Heute offen“ in `--accent` 700 mit einem Quadrat in `--accent`.
-3. **Monatskalender** des aktuellen Monats:
-   - Kopf: links Monat und Jahr („Dezember 2026“, 15 px 700), rechts „/ = Tageschallenge geschafft“ (Mono 11 px `--muted`).
-   - Zeile mit „Mo“ bis „So“ (Mono 11 px `--muted`), darunter ein Raster mit 7 Spalten, Montag zuerst, Zellen 34 px hoch mit Haarlinie oben, Leerzellen vor dem 1. und nach dem letzten Tag, unten eine Haarlinie.
-   - Zellen: Tage aus `countedDays` bekommen die Durchstreich-Markierung und Gewicht 600. Heute bekommt einen Rahmen 2 px `--text` innen (`box-shadow: inset`). Tage nach heute in `--faint`.
-4. **Pfad** (Linie 2 px darüber): Beschriftung „Pfad“ (13 px 600 `--muted`), darunter „Level {n} · {Kapitelname}“ (17 px 700) und der Aufgabentitel des Levels (15 px). Rechts der Nebenknopf „Weiter“: startet das aktuelle Level (Abschnitt 5). Sind alle 500 Level geschafft: Text „Alle 500 Level geschafft“, kein Knopf.
-5. **Tageschallenge** (Linie 2 px darüber): Beschriftung „Tageschallenge“ (13 px 600 `--muted`), Optionswahl der vier Stufen, Titel der Aufgabe (`--font-narrow` 30 px) mit der Kategorie rechts daneben (Mono 13 px `--muted`), Hauptknopf „Training starten“ bzw. „Nochmal spielen“.
-
-Home darf scrollen; die Tab-Leiste bleibt fest.
+1. **Kopfzeile:** links „Oche“ (28 px 900), rechts runder Knopf 44 × 44 mit Fläche `--soft` und Zahnrad-Icon (`aria-label` „Einstellungen“), öffnet die Einstellungen.
+2. **Serienring**, mittig, SVG 240 × 240, `role="img"`, `aria-label` „Die letzten 20 Tage, {x} davon mit geschaffter Tageschallenge“:
+   - 20 Segmente als Bögen: Mittelpunkt (120, 120), Radius 104, Linie 22 px, `stroke-linecap: butt`.
+   - Segment k (0 bis 19) läuft von −90 + k · 18 + 1,2 Grad bis −90 + (k + 1) · 18 − 1,2 Grad (im Uhrzeigersinn, 0 Grad = 3 Uhr) und steht für den Tag heute − 19 + k. Das Segment von heute endet also links neben 12 Uhr.
+   - Farbe: `--accent-ink`, wenn der Tag in `countedDays` liegt, sonst `--track`.
+   - In der Mitte: `currentStreak` (76 px 900) und darunter „Tage Serie“ (17 px 700 `--muted`).
+3. **Status**, mittig, 14 px unter dem Ring: „Heute erledigt“ (17 px 800 `--accent-ink`) mit dem Zeichen „erledigt“ davor, wenn `isDailyDoneToday`, sonst „Heute offen“ (17 px 800 `--muted`) mit dem Zeichen „offen“ davor.
+4. **Zahlen**, mittig: „Längste Serie: {n}“ und „Trainingstage insgesamt: {n}“ (15 px 600 `--muted`, 18 px Abstand, Umbruch erlaubt).
+5. **Fläche Pfad:**
+   - Zeile: links „Pfad“ (15 px 800), rechts „Kapitel {k} · {Name}“ (15 px 700 `--muted`).
+   - Darunter „Level {n}“ (24 px 900) und der Aufgabentitel des Levels (15 px 700).
+   - Zweitknopf „Weiter“ startet das aktuelle Level (Abschnitt 5).
+   - Sind alle 500 Level geschafft: „Alle 500 Level geschafft“ (17 px 800), kein Knopf.
+6. **Fläche Tageschallenge:**
+   - Zeile: links „Tageschallenge“ (15 px 800), rechts die Kategorie (15 px 700 `--muted`).
+   - Stufenwahl als Chips, Titel der Aufgabe (30 px 900).
+   - Vor dem Schaffen der Hauptknopf „Starten“, danach der Zweitknopf „Nochmal spielen“.
 
 ### 3.6 Session-Bildschirm
-1. Kopfzeile: links „Abbrechen“, rechts der Name des Modus (15 px 700).
-2. Aufgabenzeile: Titel (`--font-narrow` 30 px) links, `progressText` rechts bzw. darunter (Mono 13 px `--muted`).
-3. Inhaltsbereich (füllt den Platz, scrollt bei Bedarf, steht beim Öffnen und nach jeder Aufnahme unten), je nach Kontext:
-   - **`scoring`:** Tabelle „Nr.“ | „Punkte“ | „Schnitt“. Eine Zeile je Aufnahme (Schnitt nach dieser Aufnahme, eine Nachkommastelle). Darunter die laufende Zeile: Hintergrund `--key`, oben und unten Linie 2 px `--text`, Nummer fett, Eingabe in `--accent` 24 px mit einem senkrechten Strich 2 × 22 px dahinter. Bei Score-Training folgen leere Zeilen bis zur Gesamtzahl, Ziffern und Striche in `--faint`.
-   - **`checkout`:** Tabelle „Nr.“ | „Punkte“ | „Rest“, laufende Zeile wie oben. Bust steht als „Bust“ in der Spalte Punkte.
-   - **`target`:** links ein großer Zielname (`--font-narrow` 48 px), darunter drei Quadrate 10 × 10 für die Darts der laufenden Aufnahme (gefüllt `--text` = geworfen, sonst Rahmen 1 px).
-   - **`x01`** und **`cricket`:** siehe Abschnitt 6.
-4. Zeile über dem Tastenblock: links die Optionswahl „Summe“ / „Pfeile“ (nur bei Modi mit `inputModes` `['sum', 'darts']`), rechts Nebenknopf „Rückgängig“ mit Pfeil-Icon.
-5. Tastenblock von Rand zu Rand: Fläche `--text` mit 1 px Abstand zwischen den Tasten, darunter 28 px Rand in `--text`.
+1. **Kopfzeile:** links „Abbrechen“ (17 px 700 `--accent-ink`), Mitte Name des Modus (17 px 800).
+2. **Aufgabenfläche:**
+   - links Titel (20 px 900) und darunter `progressText` (15 px 600 `--muted`)
+   - rechts bei Kontext `checkout` „Rest“ (13 px 700 `--muted`) über dem Rest (44 px 900); bei Kontext `scoring` „Schnitt“ über dem Durchschnitt der Session (44 px 900, „–“ ohne Aufnahmen); bei `target`, `x01` und `cricket` nichts
+3. **Bei Kontext `target`:** mittig der Anzeigename von `status.target` (48 px 900) und darunter drei Kreise 12 px für die Darts der laufenden Aufnahme (geworfen: Fläche `--text`, sonst Rand 2 px `--line`).
+4. **Zeile mit Optionswahl** „Summe“ / „Pfeile“ (184 px breit, nur bei Modi mit `inputModes` `['sum', 'darts']`) und rechts bei Kontext `scoring`, `checkout` und `x01` „Letzte“ (13 px 700 `--muted`) mit den letzten 5 Summen als Chips (Kapsel 32 px hoch, Fläche `--soft`, 15 px 800, neueste links, Bust als „Bust“; bei `x01` nur die des werfenden Spielers im laufenden Leg).
+5. **Anzeige der laufenden Eingabe:**
+   - Summe: Feld 64 px hoch, Fläche `--surface`, Eckenradius 16 px, Eingabe 48 px 900 mittig, leer „0“ in `--muted`; Fehlertext aus Stufe 1 darunter in `--danger` 15 px 700.
+   - Pfeile: drei Felder 56 px hoch, Eckenradius 16 px (geworfen: Fläche `--text`, Schrift `--bg` 24 px 900; leer: Rand 2 px gestrichelt `--line`, „–“ in `--muted`), rechts „Summe“ (13 px 700 `--muted`) über der Summe (28 px 900). Bei Kontext `checkout` und `x01` steht rechts zusätzlich „Rest {n}“ für den Rest nach den bisherigen Darts.
+6. **Der Tastenblock** am unteren Rand, darunter der sichere Bereich.
 
 ### 3.7 Tastenblöcke
+Alle Tasten: Fläche `--surface`, Eckenradius 16 px, Schrift `--text`, 6 px Abstand.
 
 **Summe:**
-- Reihe 1: fünf Schnelltasten „26“, „41“, „45“, „81“, „85“ (46 px hoch, `--key-alt`, Mono 15 px 600).
-- Darunter ein Raster 4 × 4, Tasten 64 px hoch:
-  - Reihe 1: „7“, „8“, „9“, „60“
-  - Reihe 2: „4“, „5“, „6“, „100“
-  - Reihe 3: „1“, „2“, „3“, „140“
-  - Reihe 4: Löschtaste (Icon, `aria-label` „Ziffer löschen“), „0“, „OK“, „180“
-- Ziffern: `--key`, `--font-text` 24 px 600. Schnellwerte rechts: `--key-alt`, Mono 17 px 600. Löschtaste: `--key-alt`. „OK“: `--accent`, Schrift `--on-accent` 20 px 800.
-- Verhalten unverändert aus Stufe 1.
+- Schnelltasten aus `QUICK_SUMS` als Raster 3 × 3, Kapseln 40 px hoch, 15 px 700.
+- Ziffernblock 3 × 4 wie in Stufe 1, Tasten 52 px hoch, Ziffern 24 px 800. „⌫“ mit Fläche `--soft`. „OK“ mit Fläche `--accent`, Schrift `--on-accent` 20 px 900.
+- Darunter kleiner Zweitknopf „Rückgängig“ über die volle Breite, mit Pfeil-zurück-Icon vor dem Text.
 
 **Pfeile:**
-- Reihe 1: zwei Umschalter „Double“ und „Triple“ (52 px hoch). Aktiv: `--text` mit Schrift `--on-text`; inaktiv: `--key`.
-- Raster 5 × 4 mit „1“ bis „20“, 60 px hoch, `--key`, Zahl 24 px 600. Bei aktivem Double oder Triple steht unter der Zahl der Wert in Mono 13 px 600 `--accent`.
-- Letzte Reihe mit 3 Tasten: „25“ (mit Wert „50“ darunter bei Double; bei Triple deaktiviert), „Daneben“, „Rückgängig“ (20 px bzw. 15 px 600).
-- Verhalten unverändert aus Stufe 1. Der Nebenknopf „Rückgängig“ aus 3.6 entfällt bei diesem Block.
+- Zwei Umschalter „Double“ und „Triple“ als Kapseln 48 px hoch, 17 px 800. Aktiv: Fläche `--accent`, Schrift `--on-accent`. Inaktiv: Rand 2 px `--text`.
+- Raster 5 × 4 mit „1“ bis „20“, Tasten 58 px hoch, Zahl 22 px 800. Bei aktivem Double oder Triple darunter der Wert in 12 px 800 `--accent-ink`.
+- Letzte Reihe:
+  - „25“ (mit „50“ darunter bei Double, bei Triple deaktiviert)
+  - „Daneben“ (Fläche `--text`, Schrift `--bg` 17 px 800)
+  - „Rückgängig“ (ohne Fläche, Rand 2 px `--text`, 15 px 800, mit Pfeil-zurück-Icon)
 
 **Treffer:**
-- Zwei Tasten nebeneinander, 120 px hoch: „Treffer“ (`--text`, Schrift `--on-text`, 24 px 700) und „Daneben“ (`--key`, 24 px 700).
-- Verhalten unverändert.
+- Zwei Tasten nebeneinander, 150 px hoch, Eckenradius 20 px:
+  - „Treffer“: Fläche `--accent`, Schrift `--on-accent` 24 px 800, Haken-Icon 40 px darüber
+  - „Daneben“: Fläche `--surface`, Rand 2 px `--line`, 24 px 800, X-Icon 40 px darüber
+- Darunter kleiner Zweitknopf „Rückgängig“ über die volle Breite.
 
 **Cricket:** siehe 6.2.
 
+Verhalten aller Blöcke unverändert aus Stufe 1.
+
 ### 3.8 Weitere Bildschirme
-- **Spiele:** Liste von Zeilen mit Haarlinien: Name (`--font-narrow` 24 px), Beschreibung (15 px `--muted`), rechts Nebenknopf „Starten“. Einstellungen im Blatt als Optionswahl.
-- **Statistik:** siehe Abschnitt 4.
-- **Ergebnis:** Überschrift „Geschafft“ bzw. „Beendet“ (`--font-narrow` 48 px), `resultText` (20 px 600), ggf. „Serie: {n} Tage“ (15 px `--muted`), Hauptknopf „Fertig“. Bei `kind: 'level'` mit Erfolg und Level < 500 zusätzlich über „Fertig“ der Hauptknopf „Nächstes Level“, „Fertig“ wird dann Nebenknopf.
-- **Dialog-Blatt:** Fläche `--bg`, oben Linie 2 px `--text`, Titel 20 px 800, Text 15 px. Knöpfe: `primary` = Hauptknopf-Stil ohne Pfeil (48 px), `secondary` = Rahmen 1 px `--text`, `danger` = Fläche `--accent` mit Schrift `--on-accent`. Halbtransparente Fläche dahinter wie in Stufe 1.
-- **Einstellungen:** Optionswahl „System“ / „Hell“ / „Dunkel“, Nebenknöpfe „Daten sichern“ und „Daten laden“, „Version 2.0.0“, Knopf „Schließen“.
+- **Seitentitel** (Statistik, Pfad, Missionen, Spiele): 28 px 900 oben links, 56 px unter dem oberen Rand.
+- **Spiele:** je Spiel eine Fläche mit Name (20 px 900), Beschreibung (15 px 600 `--muted`) und kleinem Hauptknopf „Starten“ rechts unten. Einstellungen im Blatt als Optionswahl.
+- **Ergebnis:**
+  - mittig „Geschafft“ bzw. „Beendet“ (30 px 900), `resultText` (24 px 800), ggf. „Serie: {n} Tage“ (15 px 700 `--muted`), darunter Hauptknopf „Fertig“
+  - bei `kind: 'level'` mit Erfolg und Level < 500 statt dessen Hauptknopf „Nächstes Level“ und darunter Zweitknopf „Fertig“
+- **Dialog-Blatt:**
+  - Fläche `--bg`, oben Eckenradius 20 px, Titel 20 px 900, Text 15 px 600, Knöpfe als Kapseln 48 px hoch
+  - Knopfstile: `primary` wie Hauptknopf, `secondary` wie Zweitknopf, `danger` mit Fläche `--danger` und Schrift `--bg`
+  - Fläche dahinter wie in Stufe 1
+- **Einstellungen (Blatt):**
+  1. „Darstellung“ (15 px 800) mit Optionswahl „System“ / „Hell“ / „Dunkel“.
+  2. „Farbe“ (15 px 800) mit fünf Zeilen untereinander, eine je Farbschema in der Reihenfolge aus 3.2.
+     - Je Zeile: 52 px hoch, Fläche `--surface`, Eckenradius 16 px. Links drei Kreise 20 px mit Rand 1 px `--line`, gefüllt mit `--bg`, `--soft` und `--accent` dieses Schemas in der gerade gültigen Darstellung. Dann der Name (17 px 800).
+     - Die gewählte Zeile hat einen Rand 2 px `--accent-ink` und rechts das Zeichen „erledigt“.
+     - Ein Tipp wechselt sofort.
+     - Die Kreise lesen ihre Farben aus einem unsichtbaren Element mit `data-scheme` des Schemas.
+  3. Kleine Zweitknöpfe „Daten sichern“ und „Daten laden“ nebeneinander.
+  4. „Version 2.0.0“ (13 px 600 `--muted`).
+  5. Hauptknopf „Schließen“.
 
 ## 4. Statistik-Verlauf
 
@@ -194,17 +421,17 @@ Home darf scrollen; die Tab-Leiste bleibt fest.
 `lineChart({ values, labels, format })` gibt ein `<svg>`-Element zurück (Breite 100 %, `viewBox` 0 0 350 140):
 - Zeichenfläche: x von 16 bis 334, y von 24 bis 112; 8 Punkte in gleichem Abstand.
 - y-Skala: kleinster bis größter Wert ohne `null`; sind alle gleich oder gibt es nur einen Wert, liegt er bei y = 68.
-- Linie 2 px `--text` nur zwischen direkt benachbarten Werten ohne `null`; Punkte als Kreise mit Radius 3 in `--text`.
-- Der letzte Wert ohne `null`: Kreis mit Radius 5 in `--accent`, darüber der Wert mit `format` (Mono 13 px 600).
-- Unten eine Haarlinie bei y = 120, darunter die Beschriftungen (Mono 11 px `--muted`): Datum des Montags als „7.12.“.
-- Gibt es keinen Wert: statt des Diagramms der Text „Noch keine Daten in den letzten 8 Wochen.“ (15 px `--muted`).
+- Linie 2,5 px `--accent-ink` mit runden Enden, nur zwischen direkt benachbarten Werten ohne `null`; Punkte als Kreise mit Radius 3 in `--accent-ink`.
+- Der letzte Wert ohne `null`: Kreis mit Radius 6 in `--accent-ink`, darüber der Wert mit `format` (13 px 800 `--text`).
+- Unten eine Linie 1 px `--line` bei y = 120, darunter die Beschriftungen (11 px 700 `--muted`): Datum des Montags als „7.12.“.
+- Gibt es keinen Wert: statt des Diagramms der Text „Noch keine Daten in den letzten 8 Wochen.“ (15 px 600 `--muted`).
 
 ### 4.3 Statistik-Seite
-1. Kopfzeile „Statistik“.
+1. Titel „Statistik“.
 2. Ohne Aufnahmen: nur „Noch keine Würfe. Starte die Tageschallenge auf Home.“
-3. Kennzahlen als Raster mit 2 Spalten und Haarlinien (keine Kacheln): je Zelle Bezeichnung (13 px `--muted`) und Wert (`--font-narrow` 30 px). Reihenfolge wie in Stufe 1.
-4. Abschnitt „Verlauf“ (Linie 2 px darüber): „3-Dart-Durchschnitt“ (15 px 700) mit Diagramm (Format „52,8“), darunter „Trefferquote“ mit Diagramm (Format „46,0 %“).
-5. Abschnitt „Genauigkeit“ wie in Stufe 1; Balken 6 px hoch, Füllung `--text`, Hintergrund `--line`, ohne Rundung.
+3. Kennzahlen als Raster mit 2 Spalten, 10 px Abstand. Je Kachel: Fläche `--surface`, Eckenradius 16 px, Innenabstand 16 px, Wert (28 px 900) über der Bezeichnung (13 px 700 `--muted`). Reihenfolge wie in Stufe 1.
+4. Fläche „Verlauf“ (Überschrift 17 px 900): „3-Dart-Durchschnitt“ (15 px 800) mit Diagramm (Format „52,8“), darunter „Trefferquote“ mit Diagramm (Format „46,0 %“).
+5. Fläche „Genauigkeit“ (Überschrift 17 px 900): drei Zeilen wie in Stufe 1. Name 15 px 800, „{hits} von {attempts}“ 13 px 600 `--muted`, Prozent rechts 15 px 800, Balken als Kapsel 8 px (Spur `--track`, Füllung `--accent-ink`).
 
 ## 5. Level-Pfad
 
@@ -265,12 +492,16 @@ export const LEVEL_ROTATION = ['hit-target', 'min-visit', 'checkout', 'streak-vi
 Ein Level startet eine Session `kind: 'level'`, `mode` und `params` aus `levelInfo(n)`. Gespielt wird mit den Modi aus Stufe 1, ohne Änderung. Ein geschafftes Level kann man nochmal spielen; das ändert am Fortschritt nichts.
 
 ### 5.3 Pfad-Seite
-1. Kopfzeile „Pfad“, rechts „{Anzahl geschafft} von 500“ (Mono 13 px `--muted`).
-2. Kapitelwahl: links Knopf „‹“ (`aria-label` „Vorheriges Kapitel“), Mitte „Kapitel {k} · {Name}“ (17 px 700) und darunter „{geschafft im Kapitel} von {Größe} geschafft“ (Mono 13 px `--muted`), rechts Knopf „›“ (`aria-label` „Nächstes Kapitel“). Knöpfe 44 × 44, am ersten bzw. letzten Kapitel deaktiviert. Beim Öffnen ist das Kapitel des aktuellen Levels gewählt.
-3. Liste aller Level des Kapitels, je Zeile 56 px mit Haarlinie: Levelnummer (Mono 15 px, 48 px breit), Titel (15 px) und Kategorie (13 px `--muted`), rechts der Status:
-   - geschafft: Durchstreich-Markierung über der Levelnummer, rechts „geschafft“ (Mono 13 px `--muted`); Tipp auf die Zeile öffnet das Blatt „Level {n} nochmal spielen?“ mit „Abbrechen“ und „Spielen“
-   - aktuell: Zeile mit Hintergrund `--key`, rechts Knopf „Starten“ (Fläche `--text`, Schrift `--on-text`, 40 px hoch)
-   - gesperrt: Text in `--faint`, rechts „gesperrt“, nicht antippbar
+1. Titel „Pfad“, rechts daneben „{Anzahl geschafft} von 500“ (15 px 700 `--muted`).
+2. **Fläche Kapitelwahl:**
+   - links runder Knopf 44 × 44 mit Fläche `--surface` und „‹“ (`aria-label` „Vorheriges Kapitel“), rechts ebenso „›“ (`aria-label` „Nächstes Kapitel“); am ersten bzw. letzten Kapitel deaktiviert
+   - in der Mitte: „Kapitel {k}“ (13 px 700 `--muted`), der Name (20 px 900) und „{geschafft im Kapitel} von {Größe} geschafft“ (13 px 600 `--muted`)
+   - darunter ein Balken als Kapsel 8 px (Spur `--track`, Füllung `--accent-ink`)
+   - Beim Öffnen ist das Kapitel des aktuellen Levels gewählt.
+3. **Liste aller Level des Kapitels:** Zeilen mit Fläche `--surface`, Eckenradius 16 px, mindestens 64 px hoch, 14 px Innenabstand seitlich, 8 px Abstand. Links ein Kreis 40 px, Mitte Titel (15 px 800) über der Kategorie (13 px 600 `--muted`).
+   - **geschafft:** Kreis mit Fläche `--accent-ink` und Haken in `--bg`. Ein Tipp auf die Zeile öffnet das Blatt „Level {n} nochmal spielen?“ mit „Abbrechen“ und „Spielen“.
+   - **aktuell:** Zeile mit Rand 2 px `--accent-ink`. Kreis mit Rand 2 px `--accent-ink` und Levelnummer (15 px 900 `--accent-ink`). Rechts kleiner Hauptknopf „Starten“.
+   - **gesperrt:** Kreis mit Fläche `--soft` und Levelnummer (15 px 800 `--muted`), Titel und Kategorie in `--muted`, rechts Schloss-Icon 18 px `--muted` mit `aria-label` „gesperrt“. Nicht antippbar.
 4. Beim Öffnen wird die Zeile des aktuellen Levels in die Mitte gescrollt.
 
 ## 6. Spiele
@@ -303,7 +534,7 @@ Der `Status` aus Stufe 1 bekommt zwei Felder, die alle Modi setzen (bisherige Mo
 - `checkoutAttempt = canCheckout(restBefore, 3)`.
 - `player` und `leg` aus dem Status vor der Aufnahme.
 - **Summe:**
-  - Eingabe = Rest und `canCheckout(Rest, 3)` → Checkout-Dialog mit „Kein Doppel, Bust“ wie in 2.4.
+  - Eingabe = Rest und `canCheckout(Rest, 3)` → Checkout-Dialog mit „Kein Doppel, Bust“ wie in 2.5.
   - Eingabe = Rest, aber kein Checkout möglich → Bust.
   - Eingabe > Rest oder Rest − Eingabe = 1 → Bust.
   - Die Doppel-Frage mit „0“ bis „3“ kommt nur bei `checkoutAttempt`; sonst ist `doubleAttempts` `null`.
@@ -318,12 +549,7 @@ Der `Status` aus Stufe 1 bekommt zwei Felder, die alle Modi setzen (bisherige Mo
 - **Ende allein:** `success: true`, `result` = alle Darts des Spiels. `resultText`: „{start} in {Darts} Darts“ bei `legsToWin` 1, sonst „{legsToWin} Legs in {Darts} Darts“.
 - **Ende zu zweit:** `success` = Spieler 0 hat gewonnen, `result` = Legs von Spieler 0. `resultText`: „Gewonnen {a}:{b}“ bzw. „Verloren {a}:{b}“.
 
-**Anzeige (Inhaltsbereich des Session-Bildschirms):**
-- Kopf mit einer Spalte je Spieler: Name (15 px 700), Rest (`--font-narrow` 48 px), „Legs {n} · Schnitt {x}“ (Mono 13 px `--muted`). Unter dem Namen des Spielers, der wirft, ein Balken 3 px `--accent`.
-- Darunter eine Tabelle des laufenden Legs:
-  - allein: „Nr.“ | „Punkte“ | „Rest“
-  - zu zweit: „Nr.“ | „Ich“ | „Gast“ (eine Zeile je Runde, Bust als „Bust“)
-- Die laufende Eingabe steht in der Zeile bzw. Zelle des werfenden Spielers, markiert wie in 3.6.
+**Anzeige** (zwischen Aufgabenfläche und Optionswahl): je Spieler eine Fläche nebeneinander mit Name (15 px 800), Rest (48 px 900) und „Legs {n} · Schnitt {x}“ (13 px 700 `--muted`). Die Fläche des Spielers, der wirft, hat einen Rand 2 px `--accent-ink`.
 
 ### 6.2 Cricket (`mode: 'cricket'`, `context: 'cricket'`, `inputModes: ['cricket']`, Titel „Cricket“)
 
@@ -344,18 +570,16 @@ Der `Status` aus Stufe 1 bekommt zwei Felder, die alle Modi setzen (bisherige Mo
   - allein: „{Darts} Darts · offen: {Anzahl offener Zahlen}“
   - zu zweit: „{Name} wirft · {p0}:{p1}“
 
-**Anzeige:**
-- Tabelle mit 7 Zeilen „20“ bis „15“ und „Bull“ (`--font-narrow` 24 px) und einer Spalte je Spieler. Kopf: Name und Punkte (zu zweit).
-- Marken als Inline-SVG 22 × 22, Linie 2 px `--text`: 1 = ein Schrägstrich, 2 = ein Kreuz, 3 = ein Kreuz in einem Kreis.
-- Ist eine Zahl bei allen Spielern geschlossen, ist ihre Zeile in `--faint`.
-- Unter dem Namen des Spielers, der wirft, ein Balken 3 px `--accent`.
-- Darunter die laufende Aufnahme als drei Felder („T20“, „S19“, „–“).
+**Anzeige** (zwischen Aufgabenfläche und Tastenblock):
+- Tabelle auf einer Fläche `--surface` mit Eckenradius 20 px: 7 Zeilen „20“ bis „15“ und „Bull“ (20 px 900), eine Spalte je Spieler.
+- Kopf: Name (15 px 800) und zu zweit die Punkte (24 px 900). Der Kopf des Spielers, der wirft, in `--accent-ink` mit einer Kapsel 3 px `--accent-ink` darunter.
+- Marken als Inline-SVG 22 × 22, Linie 2,4 px `--text`, runde Enden: 1 = ein Schrägstrich, 2 = ein Kreuz, 3 = ein Kreuz in einem Kreis. Ist eine Zahl bei allen Spielern geschlossen, sind ihre Zeile und Marken in `--muted`.
+- Darunter die laufende Aufnahme als drei Felder wie bei Pfeilen in 3.6 („T20“, „S19“, „–“).
 
 **Tastenblock Cricket (`js/ui/pads/cricket-pad.js`):**
-- Reihe 1: drei Umschalter „Single“, „Double“, „Triple“ (Single ist Standard und nach jedem Dart wieder gewählt; Stil wie die Umschalter beim Block Pfeile).
-- Raster 3 × 2: „20“, „19“, „18“, „17“, „16“, „15“, je 64 px hoch.
-- Letzte Reihe: „Bull“ (bei Triple deaktiviert), „Daneben“, „Rückgängig“.
-- Der Nebenknopf „Rückgängig“ aus 3.6 entfällt bei diesem Block.
+- Reihe 1: drei Umschalter „Single“, „Double“, „Triple“ als Kapseln 48 px hoch (Stil wie Double/Triple beim Block Pfeile). Single ist Standard und nach jedem Dart wieder gewählt.
+- Raster 3 × 2: „20“, „19“, „18“, „17“, „16“, „15“, Tasten 58 px hoch, 24 px 800.
+- Letzte Reihe: „Bull“ (bei Triple deaktiviert), „Daneben“, „Rückgängig“ im Stil der letzten Reihe beim Block Pfeile.
 
 ### 6.3 Bob's 27 (`mode: 'bobs'`, `context: 'target'`, `inputModes: ['hits']`, Titel „Bob's 27“)
 
@@ -399,9 +623,12 @@ export const TIER_LABELS = { bronze: 'Bronze', silber: 'Silber', gold: 'Gold', p
 - Reihenfolge: nach Stufe (Bronze zuerst), innerhalb der Stufe in der Reihenfolge der Tabelle.
 
 ### 7.2 Missionen-Seite
-1. Kopfzeile „Missionen“, rechts „{erledigt} von 48“ (Mono 13 px `--muted`).
-2. Je Stufe ein Abschnitt mit Linie 2 px darüber: Name der Stufe (17 px 800) und rechts „{erledigt} / 12“ (Mono 13 px).
-3. Je Mission eine Zeile mit Haarlinie: Titel (15 px), rechts „{min(value, goal)} / {goal}“ (Mono 13 px). Darunter ein Balken 4 px (Füllung `--text`, Hintergrund `--line`). Erledigte Missionen: Durchstreich-Markierung links vor dem Titel in einem 24-px-Feld, rechts „erledigt“ in Mono 13 px `--accent` statt der Zahlen, Balken voll.
+1. Titel „Missionen“.
+2. Fläche mit „{erledigt} von 48 Abzeichen“ (17 px 900) und einem Balken als Kapsel 10 px (Spur `--track`, Füllung `--accent`).
+3. Je Stufe eine Überschrift: Name der Stufe (17 px 900), rechts „{erledigt} / 12“ (15 px 700 `--muted`).
+4. Je Mission eine Zeile: Fläche `--surface`, Eckenradius 16 px, Innenabstand 14 px, 8 px Abstand.
+   - Titel (15 px 800), rechts „{min(value, goal)} / {goal}“ (13 px 700 `--muted`), darunter ein Balken als Kapsel 6 px (Spur `--track`, Füllung `--accent-ink`).
+   - Erledigte Missionen: Rand 2 px `--accent-ink`, statt der Zahlen ein Chip „erledigt“ (Kapsel 28 px hoch, Fläche `--accent`, Schrift `--on-accent` 13 px 900), Balken voll.
 
 ## 8. Tests (Node-Test-Runner, wie Stufe 1)
 
@@ -409,6 +636,9 @@ Kurzschreibweise für Darts wie in Stufe 1.
 
 **dates.test.js** (ergänzen)
 - `weekStart('2026-12-17')` → `'2026-12-14'`, `weekStart('2026-12-14')` → `'2026-12-14'`, `weekStart('2026-12-20')` → `'2026-12-14'`, `weekStart('2027-01-01')` → `'2026-12-28'`
+
+**settings** (wenn `settings.js` in Stufe 1 einen Test hat, dort ergänzen; sonst keinen neuen Test)
+- fehlendes oder unbekanntes `colorScheme` → `'papier'`
 
 **stats.test.js** (ergänzen)
 - Aufnahmen mit `player: 1` ändern keine Kennzahl.
@@ -443,26 +673,37 @@ Kurzschreibweise für Darts wie in Stufe 1.
 
 ## 9. Neue und geänderte Dateien
 
-Neu: `js/logic/levels.js`, `js/logic/missions.js`, `js/ui/chart.js`, `js/ui/pads/cricket-pad.js`, `js/ui/screens/path.js` (ersetzt den Platzhalter Pfad), `js/ui/screens/missions.js` (ersetzt den Platzhalter Missionen), `fonts/…` (Abschnitt 3.1), `tests/levels.test.js`, `tests/missions.test.js`, `docs/auftrag-2.md`.
+Neu:
+- Logik: `js/logic/levels.js`, `js/logic/missions.js`
+- Oberfläche: `js/ui/chart.js`, `js/ui/pads/cricket-pad.js`, `js/ui/screens/path.js` (ersetzt den Platzhalter Pfad), `js/ui/screens/missions.js` (ersetzt den Platzhalter Missionen)
+- Schriften: `fonts/nunito-600.woff2`, `fonts/nunito-700.woff2`, `fonts/nunito-800.woff2`, `fonts/nunito-900.woff2`, `fonts/LICENSE-nunito.txt`
+- Tests: `tests/levels.test.js`, `tests/missions.test.js`
+- `docs/auftrag-2.md`
 
-Geändert: `css/app.css`, `js/main.js`, `js/logic/dates.js`, `js/logic/stats.js`, `js/logic/streak.js`, `js/logic/modes.js`, alle Bildschirme und Pads, `sw.js`, `package.json`, `README.md` (Stufe 2 und `docs/auftrag-2.md` erwähnen).
+Geändert:
+- `index.html` (theme-color), `css/app.css`
+- `js/main.js`, `js/data/settings.js`
+- `js/logic/dates.js`, `js/logic/stats.js`, `js/logic/streak.js`, `js/logic/modes.js`
+- alle Bildschirme und Pads
+- `sw.js`, `package.json`, `README.md` (Stufe 2 und `docs/auftrag-2.md` erwähnen)
 
 `js/ui/screens/placeholder.js` wird gelöscht, wenn ihn kein Bildschirm mehr nutzt.
 
 ## 10. Wo Stufe 1 offen lässt, gilt
-- Die Pfad-Zeile auf Home und die Pfad-Seite starten Level mit dem Ursprungs-Tab Pfad bzw. Home; nach „Fertig“ geht es dorthin zurück.
+- Die Pfad-Fläche auf Home und die Pfad-Seite starten Level mit dem Ursprungs-Tab Home bzw. Pfad; nach „Fertig“ geht es dorthin zurück.
 - „Nächstes Level“ auf dem Ergebnis-Bildschirm startet sofort `levelInfo(n + 1)`.
 - Bei X01 und Cricket zu zweit gilt die Optionswahl „Summe“ / „Pfeile“ für beide Spieler.
+- Das Farbschema wirkt auf alle Bildschirme, auch auf Dialoge und das Einstellungsblatt.
 
 ## 11. Schritte und Commits
 
-1. Design-Grundlage: Schriften, Farben, Grundregeln, Tab-Leiste, Dialog-Blatt, alle drei bestehenden Tastenblöcke im neuen Stil. Keine Logik ändern. Commit „Stufe 2, Schritt 1: Design Spielbericht“.
+1. Design-Grundlage: Schrift, Farbschemata, Einstellung `colorScheme` mit Auswahl in den Einstellungen, theme-color, Grundregeln, Tab-Leiste, Dialog-Blatt, alle drei bestehenden Tastenblöcke im neuen Stil. Keine andere Logik ändern. Commit „Stufe 2, Schritt 1: Design und Farbschemata“.
 2. Logik Statistik: `weekStart`, Filter `player`, `x01` im Durchschnitt, `weeklyStats`, mit Tests. Commit „Stufe 2, Schritt 2: Statistik-Logik“.
 3. Logik Pfad: `levels.js` mit Tests. Commit „Stufe 2, Schritt 3: Level-Logik“.
 4. Logik Spiele: X01, Cricket, Bob's 27 in `modes.js`, Status-Felder `player` und `board`, mit Tests. Commit „Stufe 2, Schritt 4: Spiel-Logik“.
 5. Logik Missionen: `missions.js` mit Tests. Commit „Stufe 2, Schritt 5: Missionen-Logik“.
-6. Bildschirme: Home mit Kalender und Pfad-Zeile, Statistik mit Verlauf, Pfad-Seite, Missionen-Seite, Ergebnis, Einstellungen. Commit „Stufe 2, Schritt 6: Bildschirme“.
-7. Spiele: Spiele-Liste, Einstellungsblätter, Session-Anzeigen für X01 und Cricket, Cricket-Tastenblock, Bob's 27, Checkout-Dialog mit „Kein Doppel, Bust“. Commit „Stufe 2, Schritt 7: Spiele“.
+6. Bildschirme: Home mit Serienring und Pfad-Fläche, Statistik mit Verlauf, Pfad-Seite, Missionen-Seite, Ergebnis, Einstellungen. Commit „Stufe 2, Schritt 6: Bildschirme“.
+7. Spiele: Spiele-Liste, Einstellungsblätter, Anzeigen für X01 und Cricket, Cricket-Tastenblock, Bob's 27, Checkout-Dialog mit „Kein Doppel, Bust“. Commit „Stufe 2, Schritt 7: Spiele“.
 8. Version 2.0.0, `APP_SHELL`, `README.md`. Commit „Stufe 2, Schritt 8: Version 2.0.0“.
 9. Abnahme nach Abschnitt 12, gefundene Fehler beheben. Commit „Stufe 2, Schritt 9: Abnahme“.
 
@@ -471,16 +712,20 @@ Geändert: `css/app.css`, `js/main.js`, `js/logic/dates.js`, `js/logic/stats.js`
 1. `npm test` läuft ohne Fehler, alle Tests aus Stufe 1 inklusive.
 2. Die Browser-Konsole zeigt auf keinem Bildschirm Fehler.
 3. Daten aus Stufe 1 (vorher exportierte Sicherung) werden nach dem Import unverändert angezeigt; Serie und Statistik stimmen.
-4. Die App lädt die Schriften auch ohne Netz (offline nach einmaligem Laden).
-5. In Hell und Dunkel entsprechen alle Farben der Tabelle in 3.2; es gibt keine Schatten, Verläufe (außer der Durchstreich-Markierung) und keine runden Pillenformen.
-6. Die Tab-Leiste zeigt nur Text, der aktive Tab hat den roten Balken.
-7. Home zeigt Serie, Monatskalender mit durchgestrichenen Tagen der Tageschallenge, Pfad-Zeile und Tageschallenge; „Weiter“ startet das aktuelle Level.
-8. Statistik zeigt beide Verlaufsdiagramme; ohne Daten den Hinweistext; Lücken ohne Daten unterbrechen die Linie.
-9. Pfad: Kapitelwahl funktioniert, das aktuelle Level ist markiert und mittig, gesperrte Level sind nicht antippbar, ein geschafftes Level lässt sich nochmal spielen. Nach einem geschafften Level ist das nächste freigeschaltet und „Nächstes Level“ startet es.
-10. X01 allein und gegen Gast mit 301/501 und allen Leg-Einstellungen bis zum Ergebnis gespielt, in Summe und in Pfeilen; Bust und „Kein Doppel, Bust“ funktionieren.
-11. Cricket allein und gegen Gast bis zum Ergebnis gespielt; Marken und Punkte stimmen mit den Regeln in 6.2 überein.
-12. Bob's 27 einmal bis zum Ende und einmal bis zum Absturz gespielt.
-13. Aufnahmen des Gasts erscheinen nicht in Statistik und Missionen.
-14. Missionen zeigen 48 Einträge in 4 Stufen; Fortschritt und „erledigt“ stimmen mit 7.1 überein.
-15. Version 2.0.0 steht in den Einstellungen, `CACHE_NAME` ist `oche-2.0.0`, alle neuen Dateien stehen in `APP_SHELL`.
-16. Kein Text der Oberfläche weicht von diesem Auftrag oder von Stufe 1 ab.
+4. Die App lädt die Schrift auch ohne Netz (offline nach einmaligem Laden).
+5. Beim ersten Start ist das Farbschema „Papier“ aktiv. Alle fünf Farbschemata lassen sich in den Einstellungen wählen, wirken sofort auf alle Bildschirme und bleiben nach Neuladen erhalten. Jedes funktioniert mit „Hell“, „Dunkel“ und „System“; die Werte entsprechen exakt dem CSS-Block in 3.2.
+6. Die Statusleiste des iPhones (theme-color) folgt `--bg` nach jedem Wechsel.
+7. Es gibt keine Schatten, Verläufe oder Emojis; Knöpfe, Chips und Umschalter sind Kapseln.
+8. Home zeigt den Serienring mit 20 Segmenten (Segment von heute links neben 12 Uhr), Status, Zahlen, Pfad-Fläche und Tageschallenge; „Weiter“ startet das aktuelle Level.
+9. Statistik zeigt beide Verlaufsdiagramme; ohne Daten den Hinweistext; Lücken ohne Daten unterbrechen die Linie.
+10. Pfad:
+    - Die Kapitelwahl funktioniert; das aktuelle Level ist markiert und mittig.
+    - Gesperrte Level sind nicht antippbar; ein geschafftes Level lässt sich nochmal spielen.
+    - Nach einem geschafften Level ist das nächste freigeschaltet, und „Nächstes Level“ startet es.
+11. X01 allein und gegen Gast mit 301/501 und allen Leg-Einstellungen bis zum Ergebnis gespielt, in Summe und in Pfeilen; Bust und „Kein Doppel, Bust“ funktionieren.
+12. Cricket allein und gegen Gast bis zum Ergebnis gespielt; Marken und Punkte stimmen mit den Regeln in 6.2 überein.
+13. Bob's 27 einmal bis zum Ende und einmal bis zum Absturz gespielt.
+14. Aufnahmen des Gasts erscheinen nicht in Statistik und Missionen.
+15. Missionen zeigen 48 Einträge in 4 Stufen; Fortschritt und „erledigt“ stimmen mit 7.1 überein.
+16. Version 2.0.0 steht in den Einstellungen, `CACHE_NAME` ist `oche-2.0.0`, alle neuen Dateien stehen in `APP_SHELL`.
+17. Kein Text der Oberfläche weicht von diesem Auftrag oder von Stufe 1 ab.

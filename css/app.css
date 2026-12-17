@@ -194,7 +194,6 @@ body.no-tabs #tabbar { display: none; }
 .session {
   display: flex;
   flex-direction: column;
-  min-height: calc(100dvh - 16px - env(safe-area-inset-top));
 }
 .session-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 2px solid var(--text); margin-bottom: 16px; }
 .session-head .btn { width: auto; border: 0; padding: 0; min-height: 44px; }
@@ -368,3 +367,56 @@ body.no-tabs #tabbar { display: none; }
 .stack { display: grid; gap: 4px; margin: 12px 0; justify-items: start; }
 .setting-label { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
 .page-head + .section { border-top: 0; margin-top: 0; padding-top: 0; }
+
+/* Spiele-Liste */
+.game-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid var(--line); padding: 12px 0; }
+.game-row:last-child { border-bottom: 1px solid var(--line); }
+.game-name { font-family: var(--font-narrow); font-weight: 700; font-size: 24px; }
+.game-desc { font-size: 15px; }
+
+/* Session: Aufgabenzeile, Inhalt, Umschalter */
+.session { height: calc(100dvh - 16px - env(safe-area-inset-top)); }
+.session-head { align-items: center; }
+.session-head .back { display: inline-flex; align-items: center; gap: 6px; }
+.flip { display: inline-flex; transform: scaleX(-1); }
+.session-title { font-size: 15px; font-weight: 700; }
+.task { margin-bottom: 12px; }
+.task .task-title { font-family: var(--font-narrow); font-weight: 700; font-size: 30px; line-height: 1.1; }
+.session-content { flex: 1 1 0; min-height: 0; overflow-y: auto; margin-bottom: 8px; }
+.control-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.control-row .segment { margin-bottom: 0; }
+
+/* Aufnahmen-Tabellen */
+.log-row { display: grid; grid-template-columns: 56px 1fr 1fr; min-height: 36px; align-items: center; border-top: 1px solid var(--line); font-family: var(--font-mono); font-size: 15px; }
+.log-row.head { font-size: 11px; color: var(--muted); min-height: 28px; border-top: 0; }
+.log-row.future { color: var(--faint); }
+.log-row.run { background: var(--key); border-top: 2px solid var(--text); border-bottom: 2px solid var(--text); font-weight: 600; min-height: 44px; }
+.log-row.run .log-cell:first-child { font-weight: 800; }
+.log-row .log-cell { padding: 0 4px; }
+.log-row.run .input { color: var(--accent); font-size: 24px; }
+.caret { display: inline-block; width: 2px; height: 22px; background: var(--accent); vertical-align: middle; margin-left: 2px; }
+
+/* X01 */
+.players { display: grid; gap: 16px; margin-bottom: 12px; }
+.players.p1 { grid-template-columns: 1fr; }
+.players.p2 { grid-template-columns: 1fr 1fr; }
+.player { padding-bottom: 6px; border-bottom: 3px solid transparent; }
+.player.active { border-bottom-color: var(--accent); }
+.player .name { font-size: 15px; font-weight: 700; }
+.player .rest { font-family: var(--font-narrow); font-weight: 700; font-size: 48px; line-height: 1.05; }
+.player .meta { font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
+
+/* Cricket */
+.cricket-row { display: grid; grid-template-columns: 64px 1fr; align-items: center; min-height: 40px; border-top: 1px solid var(--line); }
+.cricket.p2 .cricket-row { grid-template-columns: 64px 1fr 1fr; }
+.cricket-row.head { border-top: 0; }
+.cricket-row .num { font-family: var(--font-narrow); font-weight: 700; font-size: 24px; }
+.cricket-row .marks { display: flex; justify-content: center; }
+.cricket-row.closed { color: var(--faint); }
+.cricket-row .player { text-align: center; }
+.cricket-row .pts { font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
+.mark-icon { display: inline-flex; width: 22px; height: 22px; line-height: 0; }
+.cricket .dart-row { margin-top: 12px; }
+
+/* Zielspiele */
+.target-name { font-family: var(--font-narrow); font-weight: 700; font-size: 48px; line-height: 1.1; margin-bottom: 8px; }

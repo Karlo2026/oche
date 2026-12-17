@@ -581,3 +581,15 @@ body.no-tabs #tabbar { display: none; }
 .all-done { font-size: 17px; font-weight: 800; }
 .key.outline { gap: 4px; padding: 0 4px; }
 .key.outline svg { width: 18px; height: 18px; }
+
+/* Bots */
+.segment.small button { font-size: 13px; }
+.sheet .chip { background: var(--soft); }
+.sheet .chip.active { background: var(--text); }
+.bot-chips { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.bot-chips .chip { padding: 0; }
+.bot-info { font-size: 15px; font-weight: 700; color: var(--muted); }
+.panel .chance { font-size: 15px; font-weight: 700; }
+.panel .note { font-size: 13px; font-weight: 600; color: var(--muted); }
+.locked-title { font-size: 17px; font-weight: 900; }
+.last-throw { font-size: 13px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

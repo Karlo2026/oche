@@ -4,8 +4,9 @@ import { sumPad } from '../pads/sum-pad.js';
 import { dartsPad } from '../pads/darts-pad.js';
 import { hitsPad } from '../pads/hits-pad.js';
 import { cricketPad } from '../pads/cricket-pad.js';
-import { fmtAverage } from '../format.js';
-import { CRICKET_NUMBERS, MODES, PLAYER_NAMES, createRandomRests } from '../../logic/modes.js';
+import { dartCode, fmtAverage } from '../format.js';
+import { botRng, botVisit, botVisitFields } from '../../logic/bot.js';
+import { CRICKET_NUMBERS, MODES, PLAYER_NAMES, createRandomRests, playerNames, x01Opponent } from '../../logic/modes.js';
 import { canCheckout, dartPoints, dartTargetForRest, evaluateCheckoutDarts, isHit, targetLabel } from '../../logic/darts.js';
 import { CATEGORY_LABELS } from '../../logic/daily.js';
 import { dayKey } from '../../logic/dates.js';
@@ -81,6 +82,7 @@ export function sessionScreen({ session, settings, onDone, onCancel }) {
   let inputEl = null;
   const pending = [];
   const isCheckoutLike = mode.context === 'checkout' || mode.context === 'x01';
+  const isBotGame = session.mode === 'x01' && ['bot', 'dynamic'].includes(x01Opponent(session.params));
 
   /**
    * Merkt sich einen laufenden Speichervorgang.
@@ -171,11 +173,58 @@ export function sessionScreen({ session, settings, onDone, onCancel }) {
     running = [];
     track(putVisit(visit));
     if (status.done) finish(status);
-    else draw();
+    else if (!runBot()) draw();
+  }
+
+  /**
+   * Der Bot wirft sofort, solange er dran ist (nur bei Bot-Spielen).
+   * @returns {boolean} true, wenn das Spiel dadurch zu Ende ist.
+   */
+  function runBot() {
+    if (!isBotGame) return false;
+    let status = savedStatus();
+    while (!status.done && status.player === 1) {
+      const k = visits.filter((visit) => visit.player === 1).length;
+      const throws = botVisit(status.rest, session.params.botSigma, botRng(session.params.botSeed, k));
+      const visit = makeVisit(botVisitFields(status.rest, throws));
+      visits.push(visit);
+      track(putVisit(visit));
+      status = savedStatus();
+    }
+    if (status.done) {
+      finish(status);
+      return true;
+    }
+    return false;
+  }
+
+  /** Entfernt die letzte gespeicherte Aufnahme. */
+  function removeLastVisit() {
+    const last = visits.pop();
+    track(deleteVisit(last.id));
+    return last;
+  }
+
+  /** Rückgängig bei Bot-Spielen: bis zu deiner letzten Aufnahme zurück, der Bot wirft danach nicht neu. */
+  function undoBot() {
+    if (inputMode === 'darts' && running.length) {
+      running = running.slice(0, -1);
+    } else {
+      while (visits.length && visits[visits.length - 1].player === 1) removeLastVisit();
+      if (visits.length) {
+        const last = removeLastVisit();
+        running = inputMode === 'darts' && last.darts.length ? last.darts.slice(0, -1) : [];
+      }
+    }
+    draw();
   }
 
   /** Rückgängig nach Abschnitt 6 von Stufe 1. */
   function undo() {
+    if (isBotGame) {
+      undoBot();
+      return;
+    }
     if (inputMode !== 'sum' && running.length) {
       running = running.slice(0, -1);
     } else if (visits.length) {
@@ -369,16 +418,31 @@ export function sessionScreen({ session, settings, onDone, onCancel }) {
   }
 
   /**
+   * Letzte Aufnahme eines Spielers im laufenden Leg als Text.
+   * @param {number} p Spieler.
+   * @param {number} leg Laufendes Leg.
+   * @returns {string} Text, z. B. „T20 · S20 · S5 = 85“, oder „–“.
+   */
+  function lastThrowText(p, leg) {
+    const last = visits.filter((visit) => visit.player === p && (visit.leg ?? 0) === leg).pop();
+    if (!last) return '–';
+    const sum = last.bust ? 'Bust' : String(last.total);
+    return last.darts.length ? `${last.darts.map(dartCode).join(' · ')} = ${sum}` : sum;
+  }
+
+  /**
    * Anzeige für X01: eine Fläche je Spieler.
    * @param {object} status Aktueller Status.
    * @returns {HTMLElement} Anzeige.
    */
   function x01Board(status) {
     const { board } = status;
+    const names = playerNames(session.params);
     return el('div', { class: 'players' }, ...Array.from({ length: board.players }, (_, p) => el('div', { class: `player${status.player === p ? ' active' : ''}` },
-      el('div', { class: 'name', text: PLAYER_NAMES[p] }),
+      el('div', { class: 'name', text: names[p] }),
       el('div', { class: 'rest', text: String(board.rests[p]) }),
-      el('div', { class: 'meta', text: `Legs ${board.legsWon[p]} · Schnitt ${fmtAverage(board.averages[p])}` }))));
+      el('div', { class: 'meta', text: `Legs ${board.legsWon[p]} · Schnitt ${fmtAverage(board.averages[p])}` }),
+      el('div', { class: 'last-throw', text: lastThrowText(p, board.leg) }))));
   }
 
   /**
@@ -432,7 +496,9 @@ export function sessionScreen({ session, settings, onDone, onCancel }) {
   /** Zeichnet den ganzen Bildschirm neu. */
   function draw() {
     const status = currentStatus();
-    const undoDisabled = inputMode === 'sum' ? visits.length === 0 : visits.length === 0 && running.length === 0;
+    const undoDisabled = isBotGame
+      ? running.length === 0 && !visits.some((visit) => visit.player === 0)
+      : inputMode === 'sum' ? visits.length === 0 : visits.length === 0 && running.length === 0;
     let pad;
     if (inputMode === 'sum') {
       pad = sumPad({
@@ -475,6 +541,7 @@ export function sessionScreen({ session, settings, onDone, onCancel }) {
       pad].filter(Boolean));
   }
 
+  runBot();
   draw();
   return root;
 }

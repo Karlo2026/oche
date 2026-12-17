@@ -28,3 +28,14 @@ export function fmtPercent(rate) {
 export function fmtInt(value) {
   return value === null ? '–' : integerFormat.format(value);
 }
+
+/**
+ * Kurzcode eines Darts, z. B. „T20“, „D16“, „S5“, „25“, „50“, „0“ (daneben).
+ * @param {{segment: number, multiplier: number}} dart Dart.
+ * @returns {string} Kurzcode.
+ */
+export function dartCode(dart) {
+  if (dart.segment === 0 || dart.multiplier === 0) return '0';
+  if (dart.segment === 25) return dart.multiplier === 2 ? '50' : '25';
+  return `${dart.multiplier === 3 ? 'T' : dart.multiplier === 2 ? 'D' : 'S'}${dart.segment}`;
+}
